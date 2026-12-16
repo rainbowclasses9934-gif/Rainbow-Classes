@@ -8,8 +8,12 @@
       "folder": "physics",
       "chapters": [
         {
-          "name": "Electric Charges and Fields",
+          "name": "विद्युत आवेश एवं क्षेत्र",
           "folder": "chapter-1"
+        },
+        {
+          "name": "विद्युत विभव एवं धारिता",
+          "folder": "chapter-2"
         }
       ]
     },
@@ -18,7 +22,7 @@
       "folder": "chemistry",
       "chapters": [
         {
-          "name": "Solutions",
+          "name": "ठोस अवस्था",
           "folder": "chapter-1"
         }
       ]
@@ -28,7 +32,7 @@
       "folder": "mathematics",
       "chapters": [
         {
-          "name": "Relations and Functions",
+          "name": " संबंध एवं फलन",
           "folder": "chapter-1"
         }
       ]
@@ -38,7 +42,7 @@
       "folder": "biology",
       "chapters": [
         {
-          "name": "Sexual Reproduction in Flowering Plants",
+          "name": "जीवों में जनन",
           "folder": "chapter-1"
         }
       ]
@@ -48,7 +52,7 @@
       "folder": "hindi",
       "chapters": [
         {
-          "name": "आत्मपरिचय एवं एक गीत",
+          "name": "बातचीत",
           "folder": "chapter-1"
         }
       ]
@@ -58,7 +62,7 @@
       "folder": "english",
       "chapters": [
         {
-          "name": "The Last Lesson",
+          "name": " Indian civilization and culture",
           "folder": "chapter-1"
         }
       ]
