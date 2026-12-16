@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0,
+               maximum-scale=1.0, user-scalable=no,
+               viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>RAINBOW CLASSES — Teachers & Students Community</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet">
+<style>
+/* =========================================================
+   GLOBAL
+========================================================= */
+:root{
+    --primary:#2563eb;
+    --primary-dark:#1d4ed8;
+    --success:#10b981;
+    --danger:#ef4444;
+    --warning:#f59e0b;
+    --text:#111827;
+    --text-soft:#374151;
+    --muted:#6b7280;
+    --page-bg-1:#eef4ff;
+    --page-bg-2:#dce8f7;
+    --glass:rgba(255,255,255,.66);
+    --glass-strong:rgba(255,255,255,.86);
+    --glass-border:rgba(255,255,255,.85);
+    --shadow:0 8px 30px rgba(15,23,42,.08);
+    --radius-xl:22px;
+    --radius-lg:18px;
+    --radius-md:14px;
+    --radius-sm:10px;
+    --top-height:58px;
+}
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:"Inter",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+}
+html,
+body{
+    min-height:100%;
+    overscroll-behavior:none;
+    scroll-behavior: smooth;
+}
+body{
+    color:var(--text);
+    background:
+        radial-gradient(circle at 10% 10%,rgba(96,165,250,.22),transparent 30%),
+        radial-gradient(circle at 90% 20%,rgba(167,139,250,.20),transparent 30%),
+        linear-gradient(135deg,var(--page-bg-1),var(--page-bg-2));
+    background-attachment:fixed;
+    padding-top:var(--top-height);
+    padding-bottom:95px;
+    transition:.3s ease;
+}
+button,
+input,
+textarea{
+    font:inherit;
+}
+button{
+    user-select:none;
+}
+/* =========================================================
+   TOP DOCK
+========================================================= */
+.top-dock{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:var(--top-height);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:
+        0 14px
+        env(safe-area-inset-right)
+        0 env(safe-area-inset-left);
+    z-index:99999;
+    background:rgba(255,255,255,.58);
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    border-bottom:1px solid rgba(255,255,255,.8);
+    box-shadow:0 4px 20px rgba(15,23,42,.06);
+}
+.brand-button{
+    min-width:0;
+    border:0;
+    background:transparent;
+    padding:7px 9px;
+    border-radius:12px;
+    cursor:pointer;
+    color:#111827;
+    font-size:14px;
+    font-weight:800;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    transition: all 0.3s ease; 
+    opacity: 1;
+    transform: scale(1);
+}
+.brand-button:active{
+    transform:scale(.95);
+}
+.brand-button.user-mode{
+    max-width:180px;
+}
+.admin-controls{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex-shrink:0;
+}
+.user-input,
+.admin-input{
+    height:34px;
+    border:1px solid rgba(255,255,255,.9);
+    outline:none;
+    background:rgba(255,255,255,.72);
+    border-radius:18px;
+    text-align:center;
+    font-weight:700;
+    font-size:11px;
+    transition:.2s;
+}
+.user-input{
+    width:65px;
+}
+.admin-input{
+    width:82px;
+}
+.user-input:focus,
+.admin-input:focus{
+    border-color:rgba(37,99,235,.45);
+    box-shadow:0 0 0 3px rgba(37,99,235,.10);
+}
+.admin-clear{
+    display:none;
+    height:34px;
+    padding:0 12px;
+    border:0;
+    border-radius:18px;
+    background:#ef4444;
+    color:white;
+    font-size:11px;
+    font-weight:700;
+    cursor:pointer;
+}
+.admin-clear.show{
+    display:block;
+}
+/* =========================================================
+   PORTAL
+========================================================= */
+.portal{
+    width:min(900px,100%);
+    margin:0 auto;
+    padding:24px 14px 20px;
+}
+.hero{
+    text-align:center;
+    margin:4px 0 28px;
+}
+.hero h1{
+    font-size:25px;
+    font-weight:800;
+    letter-spacing:-.5px;
+    color:#111827;
+}
+.hero p{
+    margin-top:8px;
+    font-size:13px;
+    line-height:1.6;
+    color:var(--muted);
+}
+.filter-banner{
+    display:none;
+    padding:14px;
+    margin-bottom:18px;
+    text-align:center;
+    background:var(--glass);
+    backdrop-filter:blur(16px);
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow);
+}
+.filter-banner.show{
+    display:block;
+}
+.back-btn{
+    border:0;
+    border-radius:20px;
+    padding:8px 16px;
+    color:white;
+    background:var(--primary);
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+}
+.filter-status{
+    margin-top:8px;
+    color:var(--muted);
+    font-size:11px;
+}
+/* =========================================================
+   LOADING / EMPTY
+========================================================= */
+.state-box{
+    text-align:center;
+    padding:45px 15px;
+    color:var(--muted);
+    font-size:13px;
+}
+.spinner{
+    display:inline-block;
+    width:18px;
+    height:18px;
+    border:3px solid rgba(37,99,235,.15);
+    border-top-color:var(--primary);
+    border-radius:50%;
+    animation:spin .8s linear infinite;
+    vertical-align:middle;
+    margin-right:7px;
+}
+@keyframes spin{
+    to{transform:rotate(360deg);}
+}
+/* =========================================================
+   MESSAGE LIST
+========================================================= */
+.messages{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+}
+.date-divider{
+    text-align:center;
+    margin:5px 0 -2px;
+}
+.date-divider span{
+    display:inline-block;
+    padding:6px 14px;
+    border-radius:20px;
+    background:rgba(255,255,255,.62);
+    border:1px solid rgba(255,255,255,.85);
+    backdrop-filter:blur(12px);
+    color:#4b5563;
+    font-size:11px;
+    font-weight:700;
+    box-shadow:0 3px 10px rgba(15,23,42,.04);
+}
+.message-row{
+    display:flex;
+    gap:9px;
+    width:100%;
+}
+.avatar{
+    width:38px;
+    height:38px;
+    flex:0 0 38px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:50%;
+    background:rgba(255,255,255,.72);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:0 4px 12px rgba(15,23,42,.06);
+    font-size:16px;
+}
+.message-card{
+    min-width:0;
+    flex:1;
+    position:relative;
+    padding:13px 14px;
+    background:var(--glass);
+    backdrop-filter:blur(15px);
+    -webkit-backdrop-filter:blur(15px);
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow);
+    transition:.25s;
+}
+.message-card.admin{
+    background:rgba(254,242,242,.78);
+    border-color:rgba(239,68,68,.18);
+}
+.message-header{
+    padding-right:105px;
+    margin-bottom:7px;
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:4px;
+}
+.user-name{
+    font-size:14px;
+    font-weight:800;
+    color:#111827;
+}
+.admin-badge{
+    display:inline-flex;
+    align-items:center;
+    padding:2px 6px;
+    border-radius:5px;
+    background:#ef4444;
+    color:white;
+    font-size:9px;
+    font-weight:800;
+}
+.pin-badge{
+    display:inline-flex;
+    padding:2px 5px;
+    border-radius:5px;
+    background:rgba(37,99,235,.10);
+    color:var(--primary);
+    font-size:10px;
+}
+.message-meta{
+    position:absolute;
+    top:9px;
+    right:10px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+}
+.time-text,
+.views-text{
+    padding:2px 5px;
+    border-radius:5px;
+    color:#6b7280;
+    font-size:9px;
+    font-weight:600;
+    background:rgba(255,255,255,.48);
+}
+.message-text{
+    color:#374151;
+    font-size:14px;
+    line-height:1.58;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+}
+.chat-link{
+    color:#2563eb;
+    text-decoration:underline;
+    font-weight:600;
+}
+/* =========================================================
+   MEDIA
+========================================================= */
+.image-gallery{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-top:11px;
+}
+.shared-image{
+    display:block;
+    width:100%;
+    max-height:420px;
+    border-radius:12px;
+    object-fit:cover;
+    cursor:zoom-in;
+    border:1px solid rgba(0,0,0,.08);
+    box-shadow:0 4px 12px rgba(0,0,0,.08);
+}
+.audio-message{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    width:min(280px,100%);
+    margin-top:11px;
+    padding:7px 10px;
+    border-radius:20px;
+    background:rgba(255,255,255,.70);
+    border:1px solid rgba(37,99,235,.15);
+}
+.audio-play{
+    width:32px;
+    height:32px;
+    border:0;
+    border-radius:50%;
+    color:white;
+    background:var(--primary);
+    cursor:pointer;
+}
+.audio-info{
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+}
+.audio-title{
+    font-size:11px;
+    font-weight:800;
+}
+.audio-status{
+    font-size:9px;
+    color:var(--muted);
+}
+/* =========================================================
+   ACTIONS
+========================================================= */
+.message-actions{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-top:11px;
+}
+.left-actions{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    flex-wrap:wrap;
+}
+.action{
+    border:0;
+    background:transparent;
+    color:#4b5563;
+    font-size:11px;
+    font-weight:700;
+    cursor:pointer;
+}
+.action:hover{
+    color:var(--primary);
+}
+.like{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    border:1px solid rgba(255,255,255,.9);
+    background:rgba(255,255,255,.70);
+    border-radius:18px;
+    padding:4px 9px;
+    cursor:pointer;
+    font-size:11px;
+}
+.like-count{
+    font-weight:800;
+    color:#374151;
+}
+/* =========================================================
+   ADMIN ACTIONS
+========================================================= */
+.admin-actions{
+    display:none;
+    justify-content:center;
+    gap:9px;
+    margin-top:11px;
+    padding-top:10px;
+    border-top:1px solid rgba(0,0,0,.06);
+}
+body.admin-mode .admin-actions{
+    display:flex;
+}
+.admin-action{
+    border:1px solid rgba(0,0,0,.08);
+    padding:6px 12px;
+    border-radius:10px;
+    background:white;
+    font-size:10px;
+    font-weight:800;
+    cursor:pointer;
+}
+.admin-action.pin{
+    color:var(--primary);
+}
+.admin-action.delete{
+    color:var(--danger);
+}
+/* =========================================================
+   REPLIES
+========================================================= */
+.reply-box{
+    display:none;
+    margin-top:10px;
+}
+.reply-box.show{
+    display:block;
+}
+.reply-box textarea{
+    width:100%;
+    min-height:55px;
+    resize:vertical;
+    padding:9px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,.9);
+    background:rgba(255,255,255,.58);
+    outline:none;
+    font-size:12px;
+}
+.send-reply{
+    margin-top:6px;
+    border:0;
+    padding:6px 13px;
+    border-radius:9px;
+    color:white;
+    background:var(--primary);
+    font-size:11px;
+    font-weight:700;
+    cursor:pointer;
+}
+.replies{
+    display:none;
+    flex-direction:column;
+    gap:10px;
+    margin-top:12px;
+    padding-left:12px;
+    border-left:2px solid rgba(37,99,235,.18);
+}
+.replies.show{
+    display:flex;
+}
+.reply-card{
+    position:relative;
+    padding:10px 11px;
+    border-radius:12px;
+    background:rgba(255,255,255,.48);
+    border:1px solid rgba(255,255,255,.75);
+}
+.reply-card.admin{
+    background:rgba(254,242,242,.55);
+}
+.reply-delete-owner{
+    position:absolute;
+    top:5px;
+    right:5px;
+    width:19px;
+    height:19px;
+    border:0;
+    border-radius:5px;
+    background:rgba(239,68,68,.10);
+    color:var(--danger);
+    cursor:pointer;
+    font-size:10px;
+}
+/* =========================================================
+   LOAD MORE
+========================================================= */
+.load-more{
+    width:100%;
+    margin-top:3px;
+    padding:12px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.8);
+    background:rgba(255,255,255,.60);
+    color:var(--primary);
+    font-size:12px;
+    font-weight:800;
+    cursor:pointer;
+}
+/* =========================================================
+   BOTTOM COMPOSER
+========================================================= */
+.bottom-dock{
+    position:fixed;
+    left:0;
+    bottom:0;
+    width:100%;
+    z-index:99998;
+    display:flex;
+    align-items:flex-end;
+    gap:8px;
+    padding:
+        9px
+        12px
+        calc(9px + env(safe-area-inset-bottom))
+        12px;
+    background:rgba(255,255,255,.62);
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    border-top:1px solid rgba(255,255,255,.8);
+    box-shadow:0 -4px 20px rgba(15,23,42,.06);
+}
+.media-buttons{
+    display:flex;
+    align-items:center;
+    gap:5px;
+}
+.media-btn{
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    border:1px solid rgba(255,255,255,.9);
+    background:rgba(255,255,255,.78);
+    cursor:pointer;
+    font-size:17px;
+}
+.composer{
+    flex:1;
+    min-width:0;
+    position:relative;
+}
+#messageInput{
+    width:100%;
+    min-height:42px;
+    max-height:105px;
+    resize:none;
+    overflow-y:hidden;
+    padding:10px 42px 10px 14px;
+    border-radius:21px;
+    border:1px solid rgba(255,255,255,.9);
+    background:rgba(255,255,255,.78);
+    outline:none;
+    font-size:14px;
+    line-height:20px;
+    box-shadow:inset 0 2px 5px rgba(15,23,42,.03);
+}
+.voice-btn{
+    position:absolute;
+    bottom:6px;
+    right:7px;
+    width:30px;
+    height:30px;
+    border:0;
+    border-radius:50%;
+    background:transparent;
+    cursor:pointer;
+    font-size:17px;
+}
+.send-btn{
+    width:42px;
+    height:42px;
+    flex:0 0 42px;
+    border:0;
+    border-radius:50%;
+    background:var(--primary);
+    color:white;
+    font-size:19px;
+    cursor:pointer;
+    box-shadow:0 4px 12px rgba(37,99,235,.25);
+}
+.send-btn:disabled{
+    opacity:.6;
+}
+/* =========================================================
+   MODALS
+========================================================= */
+.modal{
+    position:fixed;
+    inset:0;
+    z-index:1000000;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    background:rgba(0,0,0,.48);
+    backdrop-filter:blur(9px);
+}
+.modal.show{
+    display:flex;
+}
+.modal-box{
+    position:relative;
+    width:min(410px,100%);
+    max-height:90vh;
+    overflow:auto;
+    padding:22px;
+    border-radius:20px;
+    background:rgba(255,255,255,.96);
+    box-shadow:0 20px 60px rgba(0,0,0,.22);
+}
+.modal-title{
+    font-size:18px;
+    font-weight:800;
+}
+.modal-message{
+    margin-top:8px;
+    color:#4b5563;
+    font-size:13px;
+    line-height:1.6;
+}
+.modal-buttons{
+    display:flex;
+    justify-content:center;
+    gap:9px;
+    margin-top:20px;
+}
+.modal-btn{
+    border:0;
+    padding:8px 18px;
+    border-radius:10px;
+    font-size:12px;
+    font-weight:800;
+    cursor:pointer;
+}
+.cancel-btn{
+    background:#e5e7eb;
+    color:#374151;
+}
+.ok-btn{
+    background:var(--primary);
+    color:white;
+}
+.danger-btn{
+    background:var(--danger);
+    color:white;
+}
+#editInput{
+    display:none;
+    width:100%;
+    min-height:100px;
+    margin-top:14px;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #d1d5db;
+    resize:vertical;
+    outline:none;
+}
+/* =========================================================
+   IMAGE VIEWER
+========================================================= */
+.image-viewer{
+    position:fixed;
+    inset:0;
+    z-index:2000000;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    background:rgba(0,0,0,.88);
+}
+.image-viewer.show{
+    display:flex;
+}
+.image-viewer img{
+    max-width:94%;
+    max-height:88%;
+    border-radius:12px;
+    object-fit:contain;
+}
+.close-viewer{
+    position:absolute;
+    top:16px;
+    right:22px;
+    border:0;
+    background:transparent;
+    color:white;
+    font-size:35px;
+    cursor:pointer;
+}
+/* =========================================================
+   PROFILE PANEL
+========================================================= */
+.profile-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom:14px;
+    margin-bottom:18px;
+    border-bottom:1px solid rgba(0,0,0,.08);
+}
+.profile-title{
+    font-size:16px;
+    font-weight:800;
+}
+.close-profile{
+    width:30px;
+    height:30px;
+    border:0;
+    border-radius:50%;
+    background:rgba(239,68,68,.10);
+    color:var(--danger);
+    font-size:20px;
+    cursor:pointer;
+}
+.app-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+}
+.grid-item{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:7px;
+    cursor:pointer;
+}
+.grid-icon{
+    width:52px;
+    height:52px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:15px;
+    font-size:23px;
+    box-shadow:0 5px 12px rgba(15,23,42,.07);
+}
+.grid-label{
+    text-align:center;
+    color:#374151;
+    font-size:10px;
+    font-weight:700;
+}
+.grid-blue{
+    color:white;
+    background:linear-gradient(135deg,#60a5fa,#2563eb);
+}
+.grid-dark{
+    color:white;
+    background:linear-gradient(135deg,#374151,#111827);
+}
+.grid-empty{
+    background:rgba(243,244,246,.75);
+    border:1px dashed #d1d5db;
+}
+/* =========================================================
+   TOAST
+========================================================= */
+.toast{
+    position:fixed;
+    top:70px;
+    left:50%;
+    transform:translateX(-50%) translateY(-10px);
+    opacity:0;
+    pointer-events:none;
+    z-index:3000000;
+    width:min(340px,90%);
+    padding:11px 14px;
+    border-radius:12px;
+    color:white;
+    background:#111827;
+    text-align:center;
+    font-size:11px;
+    font-weight:700;
+    transition:.25s;
+}
+.toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+}
+/* =========================================================
+   DARK MODE
+========================================================= */
+body.dark{
+    color:#e5e7eb;
+    background:
+        radial-gradient(circle at 10% 10%,rgba(37,99,235,.15),transparent 30%),
+        linear-gradient(135deg,#171827,#0b0d14);
+}
+body.dark .top-dock,
+body.dark .bottom-dock{
+    background:rgba(20,22,32,.86);
+    border-color:rgba(255,255,255,.08);
+}
+body.dark .brand-button,
+body.dark .hero h1,
+body.dark .user-name{
+    color:#f3f4f6;
+}
+body.dark .hero p,
+body.dark .message-text,
+body.dark .action{
+    color:#cbd5e1;
+}
+body.dark .user-input,
+body.dark .admin-input,
+body.dark #messageInput{
+    color:#f3f4f6;
+    background:rgba(15,17,24,.82);
+    border-color:rgba(255,255,255,.10);
+}
+body.dark .message-card{
+    background:rgba(30,34,45,.78);
+    border-color:rgba(255,255,255,.08);
+}
+body.dark .message-card.admin{
+    background:rgba(127,29,29,.28);
+}
+body.dark .avatar{
+    background:rgba(35,38,50,.9);
+    border-color:rgba(255,255,255,.10);
+}
+body.dark .date-divider span{
+    color:#d1d5db;
+    background:rgba(30,34,45,.85);
+    border-color:rgba(255,255,255,.08);
+}
+body.dark .like,
+body.dark .audio-message,
+body.dark .reply-card,
+body.dark .load-more{
+    color:#e5e7eb;
+    background:rgba(35,38,50,.78);
+    border-color:rgba(255,255,255,.08);
+}
+body.dark .like-count{
+    color:#e5e7eb;
+}
+body.dark .reply-box textarea{
+    color:#f3f4f6;
+    background:rgba(15,17,24,.75);
+    border-color:rgba(255,255,255,.10);
+}
+body.dark .modal-box{
+    background:#1e2230;
+    color:#f3f4f6;
+}
+body.dark .modal-message{
+    color:#cbd5e1;
+}
+body.dark .profile-header{
+    border-color:rgba(255,255,255,.08);
+}
+body.dark .grid-label{
+    color:#d1d5db;
+}
+body.dark .grid-empty{
+    background:rgba(30,34,45,.65);
+    border-color:#4b5563;
+}
+body.dark #editInput{
+    color:#f3f4f6;
+    background:#11141c;
+    border-color:#374151;
+}
+/* =========================================================
+   MOBILE
+========================================================= */
+@media(max-width:600px){
+    :root{
+        --top-height:53px;
+    }
+    body{
+        padding-bottom:92px;
+    }
+    .top-dock{
+        padding-left:9px;
+        padding-right:9px;
+    }
+    .brand-button{
+        font-size:12px;
+        max-width:125px;
+    }
+    .user-input{
+        width:58px;
+    }
+    .admin-input{
+        width:72px;
+    }
+    .portal{
+        padding:18px 9px;
+    }
+    .hero h1{
+        font-size:21px;
+    }
+    .message-card{
+        padding:11px 12px;
+    }
+    .message-header{
+        padding-right:92px;
+    }
+    .user-name{
+        font-size:13px;
+    }
+    .message-text{
+        font-size:13px;
+    }
+    .app-grid{
+        gap:12px;
+    }
+    .grid-icon{
+        width:48px;
+        height:48px;
+    }
+    .bottom-dock{
+        gap:6px;
+        padding-left:7px;
+        padding-right:7px;
+    }
+    .media-btn{
+        width:37px;
+        height:37px;
+        font-size:15px;
+    }
+    .send-btn{
+        width:40px;
+        height:40px;
+        flex-basis:40px;
+    }
+    #messageInput{
+        font-size:13px;
+    }
+}
+
+/* =========================================================
+   RAINBOW GLASS REFRESH — visual layer only
+========================================================= */
+:root{--primary:#6257e8;--primary-dark:#5145d4;--success:#0ea89a;--page-bg-1:#f2f1ff;--page-bg-2:#e4eafa;--glass:rgba(255,255,255,.74);--glass-strong:rgba(255,255,255,.91);--glass-border:rgba(255,255,255,.92);--shadow:0 12px 34px rgba(49,52,105,.10);--radius-xl:24px;--radius-lg:20px;--radius-md:15px;--bubble-tint:rgba(255,255,255,.76)}
+body{background:radial-gradient(circle at 8% 8%,rgba(129,120,255,.19),transparent 32%),radial-gradient(circle at 92% 18%,rgba(64,190,190,.14),transparent 28%),linear-gradient(135deg,var(--page-bg-1),var(--page-bg-2));transition:background .45s ease,color .35s ease}
+.top-dock,.bottom-dock{background:rgba(250,250,255,.76);border-color:rgba(255,255,255,.9);box-shadow:0 8px 28px rgba(46,49,100,.08);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.brand-button{color:#29265a;letter-spacing:.25px}.user-input,.admin-input,#messageInput,.reply-box textarea{border:1px solid rgba(112,105,220,.16);background:rgba(255,255,255,.82);box-shadow:0 3px 12px rgba(52,50,112,.04)}
+.user-input:focus,.admin-input:focus,#messageInput:focus,.reply-box textarea:focus{border-color:rgba(98,87,232,.55);box-shadow:0 0 0 4px rgba(98,87,232,.11)}
+.hero h1{background:linear-gradient(110deg,#4d55cb,#8157d9 58%,#179f9a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.filter-banner,.message-card,.date-divider span,.modal-box,.load-more{box-shadow:var(--shadow);border-color:rgba(255,255,255,.9)}
+.message-card{background:var(--bubble-tint);border-radius:20px;box-shadow:0 9px 25px rgba(45,49,102,.075);animation:rainbowCardIn .32s ease both}
+.message-card.admin{background:linear-gradient(135deg,rgba(255,245,247,.9),rgba(255,255,255,.74));border-color:rgba(225,85,117,.2)}
+@keyframes rainbowCardIn{from{opacity:0;transform:translateY(7px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+.avatar{border:2px solid rgba(255,255,255,.95);background:linear-gradient(145deg,#fff,#e9e8ff);box-shadow:0 5px 15px rgba(66,61,145,.12)}
+.send-btn,.back-btn,.send-reply,.ok-btn{background:linear-gradient(135deg,#7771f4,#5748d5 65%,#6651c8);box-shadow:0 7px 17px rgba(91,78,214,.25);transition:transform .18s,filter .18s,box-shadow .18s}
+.send-btn:active,.media-btn:active,.voice-btn:active,.back-btn:active,.send-reply:active,.modal-btn:active{transform:scale(.94)}
+.media-btn,.like,.audio-play,.admin-action,.modal-btn,.grid-icon{transition:transform .18s,box-shadow .18s,filter .18s}
+.media-btn{border-color:rgba(255,255,255,.95);background:linear-gradient(145deg,#fff,#eeedff);box-shadow:0 5px 13px rgba(70,65,150,.09)}
+.like{border-color:rgba(113,104,220,.16);background:rgba(255,255,255,.82)}
+.action{color:#5c5a78}.action:hover{color:var(--primary)}
+.modal{background:rgba(23,22,48,.48);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+.modal-box{border:1px solid rgba(255,255,255,.75);border-radius:24px;background:rgba(255,255,255,.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.toast{border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(10,10,30,.22);border-radius:16px}
+.app-grid{gap:17px}.grid-item{padding:4px;border-radius:16px;transition:transform .2s}.grid-item:active{transform:scale(.96)}.grid-icon{border-radius:18px}.grid-blue{background:linear-gradient(135deg,#5cc8c0,#268fbd)}.grid-dark{background:linear-gradient(135deg,#7974f5,#5547ce)}
+body.dark{background:radial-gradient(circle at 10% 8%,rgba(99,83,210,.22),transparent 34%),radial-gradient(circle at 90% 20%,rgba(16,145,155,.12),transparent 28%),linear-gradient(135deg,#17182b,#0c1020)}
+body.dark .message-card{background:var(--bubble-tint);border-color:rgba(255,255,255,.10)}body.dark .message-card.admin{background:rgba(112,38,62,.32)}
+body.dark .modal-box{background:rgba(26,29,47,.97);border-color:rgba(255,255,255,.1)}body.dark .modal-title,body.dark .profile-title{color:#f2f2ff}
+body.dark .user-input,body.dark .admin-input,body.dark #messageInput,body.dark .reply-box textarea{background:rgba(13,16,29,.88);border-color:rgba(255,255,255,.12)}
+body[data-wallpaper="lavender"]{--page-bg-1:#f3edff;--page-bg-2:#e2e5ff}body[data-wallpaper="ocean"]{--page-bg-1:#e5f7ff;--page-bg-2:#d9e9fa}body[data-wallpaper="mint"]{--page-bg-1:#e8faf4;--page-bg-2:#d9f0e9}body[data-wallpaper="rose"]{--page-bg-1:#fff0f5;--page-bg-2:#f5e2f0}body[data-wallpaper="sand"]{--page-bg-1:#fff7e9;--page-bg-2:#f1e8d9}body[data-wallpaper="midnight"]{--page-bg-1:#20223b;--page-bg-2:#101526}body[data-wallpaper="graphite"]{--page-bg-1:#e9edf2;--page-bg-2:#dce1e8}body[data-wallpaper="aurora"]{--page-bg-1:#e8f4ff;--page-bg-2:#eee4ff}
+body.dark[data-wallpaper="lavender"],body.dark[data-wallpaper="ocean"],body.dark[data-wallpaper="mint"],body.dark[data-wallpaper="rose"],body.dark[data-wallpaper="sand"],body.dark[data-wallpaper="midnight"],body.dark[data-wallpaper="graphite"],body.dark[data-wallpaper="aurora"]{--page-bg-1:#17182b;--page-bg-2:#0c1020}
+body[data-bubble="royal"]{--bubble-tint:rgba(230,237,255,.88)}body[data-bubble="teal"]{--bubble-tint:rgba(222,248,245,.88)}body[data-bubble="violet"]{--bubble-tint:rgba(239,231,255,.88)}body[data-bubble="rose"]{--bubble-tint:rgba(255,232,240,.88)}body[data-bubble="amber"]{--bubble-tint:rgba(255,245,220,.9)}body[data-bubble="sky"]{--bubble-tint:rgba(224,244,255,.9)}body[data-bubble="slate"]{--bubble-tint:rgba(231,237,244,.9)}body[data-bubble="aqua"]{--bubble-tint:rgba(219,248,250,.9)}
+body.no-message-motion .message-card{animation:none!important}
+body.dark[data-bubble="royal"]{--bubble-tint:rgba(49,62,105,.78)}body.dark[data-bubble="teal"]{--bubble-tint:rgba(30,76,76,.78)}body.dark[data-bubble="violet"]{--bubble-tint:rgba(69,48,99,.78)}body.dark[data-bubble="rose"]{--bubble-tint:rgba(91,47,67,.78)}body.dark[data-bubble="amber"]{--bubble-tint:rgba(91,70,39,.78)}body.dark[data-bubble="sky"]{--bubble-tint:rgba(39,70,91,.78)}body.dark[data-bubble="slate"]{--bubble-tint:rgba(48,57,73,.82)}body.dark[data-bubble="aqua"]{--bubble-tint:rgba(34,75,81,.8)}
+.settings-modal-box{width:min(470px,100%);padding:20px;max-height:88vh;overflow:auto}.settings-section{margin-top:17px}.settings-heading{font-size:12px;font-weight:800;color:#68638c;margin-bottom:9px;display:flex;align-items:center;gap:7px}.settings-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.setting-choice{border:1px solid rgba(100,90,190,.15);border-radius:12px;background:rgba(245,245,255,.8);padding:9px 5px;font-size:10px;font-weight:700;color:#4b496b;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;min-height:39px}.setting-choice.active{border-color:#6d61e8;background:#eeecff;box-shadow:0 0 0 2px rgba(109,97,232,.12)}.swatch{width:13px;height:13px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.08)}.settings-toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:13px;background:rgba(242,242,252,.72);margin-top:7px;font-size:12px;font-weight:650;color:#4b496b}.settings-toggle input{width:18px;height:18px;accent-color:#6558df}.settings-foot{margin-top:12px;color:#85829b;font-size:10px;line-height:1.5}body.dark .settings-heading{color:#c1bdf0}body.dark .setting-choice,body.dark .settings-toggle{background:rgba(42,45,67,.85);color:#e2e1f5;border-color:rgba(255,255,255,.1)}body.dark .setting-choice.active{background:rgba(91,81,180,.35);border-color:#9289ff}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(max-width:600px){.settings-options{grid-template-columns:repeat(2,1fr)}.settings-modal-box{padding:17px}.message-card{border-radius:18px}}
+
+
+/* FIX PACK: stable mobile keyboard layout, polished composer and reference palettes */
+html,body{min-height:100%;height:auto;scroll-behavior:smooth}
+.top-dock{position:fixed!important;top:0!important;left:0!important;right:0!important;transform:none!important;z-index:999990!important}
+body{padding-top:calc(var(--top-height) + env(safe-area-inset-top))!important}
+.bottom-dock{align-items:center!important;gap:9px!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important;min-height:62px}
+.media-buttons{align-items:center!important;align-self:center!important}
+.media-btn,.send-btn{display:flex!important;align-items:center!important;justify-content:center!important;align-self:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;border-radius:15px!important;border:1px solid rgba(255,255,255,.92)!important}
+.media-btn{background:linear-gradient(145deg,#fff,#e9eaff)!important;color:#5147bf!important;box-shadow:0 5px 14px rgba(73,68,155,.14)!important;font-size:18px!important}
+.send-btn{border:0!important;border-radius:15px!important;background:linear-gradient(145deg,#7771f4,#5748d5 65%,#493bb8)!important;color:#fff!important;font-size:19px!important;font-weight:900!important;box-shadow:0 6px 16px rgba(91,78,214,.32),inset 0 1px rgba(255,255,255,.28)!important}
+.composer{align-self:center!important}
+#messageInput{display:block!important;min-height:42px!important;height:42px;max-height:112px!important;padding-top:10px!important;padding-bottom:10px!important;line-height:20px!important;border-radius:16px!important;border:1px solid rgba(112,105,220,.20)!important;box-shadow:0 4px 13px rgba(52,50,112,.07),inset 0 1px 2px rgba(255,255,255,.9)!important}
+.voice-btn{bottom:6px!important;right:7px!important}
+.message-card{border:1px solid rgba(255,255,255,.96)!important;box-shadow:0 10px 26px rgba(45,49,102,.09),inset 0 1px rgba(255,255,255,.8)!important}
+.message-card:not(.admin){background:var(--bubble-tint)!important}
+.settings-back{border:0;border-radius:10px;padding:7px 10px;background:#eeedff;color:#554bc4;font-weight:800;font-size:12px}
+.settings-modal-box{scroll-behavior:smooth}
+.settings-section{scroll-margin-top:12px}
+.settings-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.setting-choice{min-height:44px;font-size:11px;border-radius:13px;justify-content:flex-start;padding:9px 10px}
+.setting-choice.active{border-color:#6257e8;background:#eeecff;box-shadow:0 0 0 2px rgba(109,97,232,.14)}
+/* No dark-mode toggle or persisted dark styling in this portal. */
+body.dark{color:var(--text)!important;background-color:transparent!important}
+@media(max-width:600px){.bottom-dock{gap:7px!important;padding-left:8px!important;padding-right:8px!important}.media-btn,.send-btn{width:40px!important;height:40px!important;flex-basis:40px!important;border-radius:14px!important}.bottom-dock .composer{min-width:0}.message-card{border-radius:19px!important}}
+@media(prefers-reduced-motion:no-preference){.top-dock{transition:none!important}.bottom-dock{transition:transform .18s ease!important}}
+
+
+/* FINAL MOBILE FIX: fixed white header, independent feed scroll, keyboard-aware composer */
+:root{--keyboard-inset:0px;--composer-height:64px}
+html,body{height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none}
+body{padding:0!important;margin:0;}
+.modal{z-index:2147483000!important}
+.top-dock{position:fixed!important;inset:0 0 auto 0!important;top:0!important;height:var(--top-height)!important;transform:none!important;background:#fff!important;background-image:none!important;border-bottom:1px solid #e8ebf3!important;box-shadow:0 5px 20px rgba(37,50,91,.13)!important;z-index:2147482000!important;padding:0 13px!important}
+.brand-button{color:#1f2a44!important;font-weight:850!important}
+.admin-controls{margin-left:auto}
+.top-menu-btn{width:42px;height:42px;border:0;border-radius:14px;background:linear-gradient(145deg,#fff,#eef0ff);color:#4f46b8;font-size:29px;line-height:1;box-shadow:0 5px 14px rgba(65,67,150,.17),inset 0 1px #fff;cursor:pointer}
+.portal{position:fixed!important;top:var(--top-height)!important;left:0!important;right:0!important;bottom:calc(var(--composer-height) + var(--keyboard-inset))!important;width:100%!important;margin:0!important;padding:14px 9px 18px!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
+.portal::-webkit-scrollbar{display:none}
+.bottom-dock{position:fixed!important;left:0!important;right:0!important;bottom:var(--keyboard-inset)!important;z-index:2147481900!important;min-height:var(--composer-height)!important;align-items:center!important;background:rgba(255,255,255,.97)!important;border-top:1px solid #e5e9f2!important;box-shadow:0 -5px 22px rgba(35,45,85,.10)!important;padding:8px 9px calc(8px + env(safe-area-inset-bottom))!important;transition:none!important}
+.top-menu-btn{width:30px!important;height:42px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#27324b!important;font-size:30px!important;line-height:1!important;box-shadow:none!important;cursor:pointer}
+.admin-popover{position:fixed;left:50%;top:calc(var(--top-height) + 12px);transform:translateX(-50%);z-index:2147482500;width:min(260px,calc(100vw - 40px));padding:13px;border:1px solid #e7e9f6;border-radius:16px;background:#fff;box-shadow:0 12px 32px rgba(28,35,75,.16);display:none}
+.admin-popover.open{display:block;animation:panelIn .16s ease-out}
+.admin-popover-input{display:block;width:100%;height:42px;border:1px solid #dfe3f3;border-radius:10px;padding:0 12px;outline:none;background:#f8f9ff;text-align:center;letter-spacing:2px;font-weight:700}
+.admin-popover-input:focus{border-color:#6b63e8;box-shadow:0 0 0 3px rgba(107,99,232,.13)}
+.admin-keypad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,42px);gap:7px;margin-top:10px}
+.admin-keypad-clear{border:0;border-radius:9px;background:#f0efff;color:#5147bf;font-size:12px;font-weight:800;cursor:pointer}
+.admin-keypad-empty{display:block;min-width:0;min-height:0}
+.admin-popover-status{font-size:10px;color:#7b8295;text-align:center;margin-top:8px}
+.profile-access-card{padding:14px;margin:0 0 18px;border:1px solid #e7e9f5;border-radius:17px;background:linear-gradient(145deg,#fff,#f7f8ff);box-shadow:0 7px 20px rgba(42,49,100,.08)}
+.profile-access-card label{display:block;font-size:11px;font-weight:800;color:#59617a;margin:0 0 6px}
+.profile-access-row{display:flex;gap:7px;margin-bottom:12px}
+.profile-access-row input{min-width:0;flex:1;height:42px;border:1px solid #e0e4f1;border-radius:11px;padding:0 11px;background:#fff;outline:none}
+.profile-access-row button{border:0;border-radius:11px;padding:0 13px;background:linear-gradient(135deg,#7770f0,#5145cc);color:#fff;font-size:11px;font-weight:800;box-shadow:0 4px 12px rgba(86,75,207,.2)}
+.profile-access-hint{font-size:11px;color:#777f93;line-height:1.5}
+.settings-view[hidden]{display:none!important}
+.settings-modal-box .settings-view{display:block}
+.settings-modal-box .settings-view .settings-section{margin:0 0 14px}
+.settings-modal-box .settings-foot{margin-top:12px}
+@keyframes panelIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){:root{--composer-height:61px}.top-dock{padding-left:12px!important;padding-right:12px!important}.bottom-dock{gap:7px!important}}
+
+
+/* FINAL ADMIN PANEL: full 3x3 grid, compact PIN field */
+.admin-controls{position:relative;}
+.admin-popover{
+ position:absolute!important;left:auto!important;right:0!important;top:calc(100% + 8px)!important;
+ transform:none!important;width:276px!important;max-width:calc(100vw - 20px)!important;
+ box-sizing:border-box!important;padding:13px!important;border-radius:15px!important;
+ display:none;background:#fff!important;z-index:2147482500!important;
+ box-shadow:0 14px 34px rgba(28,35,75,.20)!important;
+}
+.admin-popover.open{display:flex;flex-direction:column;align-items:center;animation:adminPanelIn .16s ease-out;}
+.admin-popover-input{
+ display:block!important;flex:0 0 auto!important;width:104px!important;min-width:104px!important;max-width:104px!important;
+ height:36px!important;box-sizing:border-box!important;padding:0 7px!important;border-radius:9px!important;
+ font-size:14px!important;letter-spacing:3px!important;text-align:center!important;
+ background:#f8f9ff!important;white-space:nowrap!important;overflow-x:auto!important;
+}
+.admin-keypad{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ grid-template-rows:repeat(3,64px)!important;gap:8px!important;margin-top:12px!important;width:100%!important;
+}
+.admin-keypad-clear,.admin-keypad-empty{
+ box-sizing:border-box!important;width:100%!important;height:64px!important;min-width:0!important;
+ border:1.5px dashed #d9dceb!important;border-radius:11px!important;background:#fff!important;
+ color:transparent!important;display:flex!important;align-items:center!important;justify-content:center!important;
+}
+.admin-keypad-clear{flex-direction:column;gap:3px;padding:4px!important;font-size:10px!important;font-weight:800!important;white-space:normal!important;cursor:not-allowed!important;}
+.admin-keypad-clear:disabled{background:#fff!important;color:transparent!important;box-shadow:none!important;}
+.admin-keypad-empty{background:#fff!important;}
+.admin-popover.admin-unlocked .admin-keypad-clear:enabled{
+ border:1px solid #dcd9ff!important;background:linear-gradient(145deg,#f3f1ff,#e9e7ff)!important;
+ color:#5147bf!important;cursor:pointer!important;box-shadow:0 3px 9px rgba(81,71,191,.10)!important;
+}
+.admin-clear-icon{font-size:23px!important;line-height:1!important;color:#5147bf!important;}
+.admin-clear-label{font-size:10px!important;line-height:1.1!important;color:#5147bf!important;}
+.admin-popover-status{margin-top:9px!important;font-size:10px!important;min-height:12px;text-align:center;}
+@keyframes adminPanelIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.message-row{align-items:flex-start;min-width:0;}
+.message-card{flex:0 1 auto;width:fit-content;max-width:calc(100% - 47px);min-width:0;padding:10px 12px;}
+.message-header{padding:0!important;margin:0 0 7px!important;display:flex;align-items:center;flex-wrap:wrap;gap:5px;}
+.message-header .user-name{font-size:13px;}
+.message-header .header-separator{color:#8991a3;font-size:12px;font-weight:500;}
+.message-header .message-meta{position:static;display:inline-flex;align-items:center;gap:4px;}
+.message-header .time-text,.message-header .views-text{padding:1px 3px;font-size:9px;white-space:nowrap;}
+.message-header .like{padding:2px 5px;font-size:10px;white-space:nowrap;}
+.message-text{max-width:100%;width:fit-content;}
+.message-footer{display:none!important;}
+.message-actions{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap;margin-top:8px!important;padding-top:6px;border-top:1px solid rgba(80,80,130,.12);}
+.message-actions .left-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.message-tools,.message-tools-toggle{display:none!important;}
+.message-actions .admin-actions{display:none;}
+body.admin-mode .message-actions .admin-actions{display:flex;}
+.message-actions .action{padding:0;font-size:11px;}
+@media(max-width:600px){.message-card{max-width:calc(100% - 47px);padding:9px 10px;}.message-header{gap:4px;}.message-header .user-name{font-size:12px;}.message-header .time-text,.message-header .views-text{font-size:8px;}}
+
+</style>
+</head>
+<body>
+<!-- =====================================================
+     TOP DOCK
+===================================================== -->
+<header class="top-dock" id="topDock">
+    <button class="brand-button" id="brandButton" title="Open profile">RAINBOW CLASSES</button>
+    <div class="admin-controls">
+        <button class="top-menu-btn" id="adminMenuBtn" type="button" aria-label="Admin menu" aria-expanded="false">⋮</button>
+        <div class="admin-popover" id="adminPopover" aria-hidden="true">
+          <input id="adminPopoverPin" class="admin-popover-input" type="password" placeholder="Admin" autocomplete="off" inputmode="text" maxlength="32" autocapitalize="off" spellcheck="false" aria-label="Admin PIN">
+          <div class="admin-keypad" aria-label="Admin menu">
+            <button id="adminPopoverClear" class="admin-keypad-clear" type="button" disabled aria-label="Clear All Messages"></button>
+            <span class="admin-keypad-empty" aria-hidden="true"></span><span class="admin-keypad-empty" aria-hidden="true"></span>
+            <span class="admin-keypad-empty" aria-hidden="true"></span><span class="admin-keypad-empty" aria-hidden="true"></span><span class="admin-keypad-empty" aria-hidden="true"></span>
+            <span class="admin-keypad-empty" aria-hidden="true"></span><span class="admin-keypad-empty" aria-hidden="true"></span><span class="admin-keypad-empty" aria-hidden="true"></span>
+          </div>
+          <div class="admin-popover-status" id="adminPopoverStatus">Admin PIN दर्ज करें</div>
+        </div>
+    </div>
+</header>
+<input id="userIdInput" type="hidden" value="">
+<input id="adminPinInput" type="hidden" value=""><button id="clearAllBtn" type="button" hidden></button>
+<!-- =====================================================
+     MAIN PORTAL
+===================================================== -->
+<main class="portal">
+    <section
+        class="filter-banner"
+        id="filterBanner">
+        <button
+            class="back-btn"
+            id="backHomeBtn">
+            ⬅ Back to Home
+        </button>
+        <div class="filter-status">
+            केवल आपके messages दिखाए जा रहे हैं।
+        </div>
+    </section>
+    <section
+        class="hero"
+        id="heroSection">
+        <h1>Teachers & Students Community</h1>
+        <p>
+            Welcome To All Of You 👋<br>
+            Share your doubts, notes, documents and important updates.
+        </p>
+    </section>
+    <section
+        class="messages"
+        id="messagesList">
+        <div class="state-box">
+            <span class="spinner"></span>
+            Loading Messages...
+        </div>
+    </section>
+</main>
+<!-- =====================================================
+     BOTTOM COMPOSER
+===================================================== -->
+<div class="bottom-dock">
+    <div class="media-buttons">
+        <!-- multiple attribute added to select more than 1 image -->
+        <input
+            id="imageInput"
+            type="file"
+            accept="image/*"
+            multiple
+            hidden>
+        <button
+            class="media-btn"
+            id="imageBtn"
+            title="Image">
+            🖼️
+        </button>
+    </div>
+    <div class="composer">
+        <textarea
+            id="messageInput"
+            rows="1"
+            placeholder="Type message or paste document link..."></textarea>
+        <button
+            class="voice-btn"
+            id="voiceBtn"
+            title="Voice message">
+            🎙️
+        </button>
+    </div>
+    <button
+        class="send-btn"
+        id="sendBtn">
+        ➤
+    </button>
+</div>
+<!-- =====================================================
+     TOAST
+===================================================== -->
+<div
+    class="toast"
+    id="toast">
+</div>
+<!-- =====================================================
+     IMAGE VIEWER
+===================================================== -->
+<div
+    class="image-viewer"
+    id="imageViewer">
+    <button
+        class="close-viewer"
+        id="closeImageViewer">
+        ×
+    </button>
+    <img
+        id="viewerImage"
+        alt="Full Screen Image">
+</div>
+<!-- =====================================================
+     GENERAL MODAL
+===================================================== -->
+<div
+    class="modal"
+    id="generalModal">
+    <div class="modal-box">
+        <h3
+            class="modal-title"
+            id="modalTitle">
+            Message
+        </h3>
+        <p
+            class="modal-message"
+            id="modalMessage">
+        </p>
+        <textarea
+            id="editInput"
+            placeholder="Edit your message..."></textarea>
+        <div class="modal-buttons">
+            <button
+                class="modal-btn cancel-btn"
+                id="modalCancel">
+                Cancel
+            </button>
+            <button
+                class="modal-btn ok-btn"
+                id="modalOk">
+                OK
+            </button>
+        </div>
+    </div>
+</div>
+<!-- =====================================================
+     PROFILE MODAL
+===================================================== -->
+<div
+    class="modal"
+    id="profileModal">
+    <div class="modal-box">
+        <div class="profile-header">
+            <div
+                class="profile-title"
+                id="profileTitle">
+                Student
+            </div>
+            <button
+                class="close-profile"
+                id="closeProfile">
+                ×
+            </button>
+        </div>
+        <div class="profile-access-card">
+          <label for="profileStudentId">Student ID</label>
+          <div class="profile-access-row"><input id="profileStudentId" type="text" placeholder="अपना Student ID डालें" autocomplete="username" autocapitalize="none"><button id="saveStudentId" type="button">Continue</button></div>
+          <div class="profile-access-hint" id="profileAccessHint">Student ID डालकर Continue करें।</div>
+        </div>
+        <div class="app-grid">
+            <div
+                class="grid-item"
+                id="myMessagesGrid">
+                <div class="grid-icon grid-blue">
+                    💬
+                </div>
+                <div class="grid-label">
+                    My<br>Messages
+                </div>
+            </div>
+            <div class="grid-item" id="backgroundGrid" role="button" tabindex="0"><div class="grid-icon" style="color:white;background:linear-gradient(135deg,#6d7df4,#8d62dc)">🖼️</div><div class="grid-label">Chat<br>Background</div></div>
+            <div class="grid-item" id="bubbleGrid" role="button" tabindex="0"><div class="grid-icon" style="color:white;background:linear-gradient(135deg,#21b6a8,#078477)">💬</div><div class="grid-label">Bubble<br>Colours</div></div>
+            <div class="grid-item" id="soundGrid" role="button" tabindex="0"><div class="grid-icon" style="color:white;background:linear-gradient(135deg,#ed9b48,#d85b80)">🔊</div><div class="grid-label">Sounds &<br>Effects</div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+            <div class="grid-item"><div class="grid-icon grid-empty"></div></div>
+        </div>
+    </div>
+</div>
+<!-- APPEARANCE & SOUND SETTINGS -->
+<div class="modal" id="appearanceModal">
+  <div class="modal-box settings-modal-box">
+    <div class="profile-header"><button class="settings-back" id="settingsBack" aria-label="Back">‹ Back</button><div class="profile-title" id="settingsPanelTitle">Settings</div><button class="close-profile" id="closeAppearance" aria-label="Close">×</button></div>
+    <section class="settings-view" id="wallpaperView" hidden><div class="settings-section" id="wallpaperSection"><div class="settings-heading">🌈 Chat background & patterns</div><div class="settings-options" id="wallpaperChoices">
+      <button class="setting-choice" data-wallpaper="dots"><span class="swatch" style="background:radial-gradient(#7885a5 1px,transparent 1.5px) 0 0/6px 6px,#f4f6fc"></span>Original Dots</button>
+      <button class="setting-choice" data-wallpaper="lavender"><span class="swatch" style="background:#e5ddff"></span>Soft Lavender</button>
+      <button class="setting-choice" data-wallpaper="ocean"><span class="swatch" style="background:#c9f0f0"></span>Ocean Mist</button>
+      <button class="setting-choice" data-wallpaper="sand"><span class="swatch" style="background:#f7e4c8"></span>Warm Sand</button>
+      <button class="setting-choice" data-wallpaper="mint"><span class="swatch" style="background:#b8dfd0"></span>Mint Paper</button>
+      <button class="setting-choice" data-wallpaper="midnight"><span class="swatch" style="background:#18263e"></span>Midnight Blue</button>
+      <button class="setting-choice" data-wallpaper="rose"><span class="swatch" style="background:#ffd8e5"></span>Rose Gradient</button>
+      <button class="setting-choice" data-wallpaper="graphite"><span class="swatch" style="background:#c5cbd5"></span>Graphite</button>
+      <button class="setting-choice" data-wallpaper="aurora"><span class="swatch" style="background:linear-gradient(135deg,#d8e8ff,#d8f4e8)"></span>Aurora</button>
+      <button class="setting-choice" data-wallpaper="peach"><span class="swatch" style="background:#ffe0c8"></span>Peach Glow</button>
+    </div></div></section>
+    <section class="settings-view" id="bubbleView" hidden><div class="settings-section" id="bubbleSection"><div class="settings-heading">💬 Message bubble colours</div><div class="settings-options" id="bubbleChoices">
+      <button class="setting-choice" data-bubble="royal"><span class="swatch" style="background:linear-gradient(135deg,#527cf4,#315bd7)"></span>Royal Blue</button>
+      <button class="setting-choice" data-bubble="teal"><span class="swatch" style="background:linear-gradient(135deg,#21b6a8,#078477)"></span>Teal</button>
+      <button class="setting-choice" data-bubble="emerald"><span class="swatch" style="background:linear-gradient(135deg,#36b879,#168653)"></span>Emerald</button>
+      <button class="setting-choice" data-bubble="violet"><span class="swatch" style="background:linear-gradient(135deg,#9870ed,#7046ca)"></span>Violet</button>
+      <button class="setting-choice" data-bubble="rose"><span class="swatch" style="background:linear-gradient(135deg,#f17c9c,#d94e78)"></span>Rose</button>
+      <button class="setting-choice" data-bubble="amber"><span class="swatch" style="background:linear-gradient(135deg,#f2b84b,#d88a22)"></span>Amber</button>
+      <button class="setting-choice" data-bubble="sky"><span class="swatch" style="background:linear-gradient(135deg,#64b9f5,#348bd5)"></span>Sky Blue</button>
+      <button class="setting-choice" data-bubble="slate"><span class="swatch" style="background:linear-gradient(135deg,#64748b,#475569)"></span>Slate</button>
+      <button class="setting-choice" data-bubble="indigo"><span class="swatch" style="background:linear-gradient(135deg,#6573d9,#414eae)"></span>Indigo</button>
+      <button class="setting-choice" data-bubble="aqua"><span class="swatch" style="background:linear-gradient(135deg,#45c4cf,#1596a8)"></span>Aqua</button>
+    </div></div></section>
+    <section class="settings-view" id="soundView" hidden><div class="settings-section"><div class="settings-heading">🔊 Sound & motion</div>
+      <label class="settings-toggle"><span>Send sound</span><input type="checkbox" id="soundSent"></label>
+      <label class="settings-toggle"><span>New message sound</span><input type="checkbox" id="soundReceived"></label>
+      <label class="settings-toggle"><span>Button / tap feedback</span><input type="checkbox" id="soundTap"></label>
+      <label class="settings-toggle"><span>Message animations</span><input type="checkbox" id="motionEnabled"></label>
+    </div></section>
+    <div class="settings-foot">आपकी पसंद इसी डिवाइस के browser में save होगी। Sound चलाने के लिए browser में एक बार interaction जरूरी हो सकता है।</div>
+    <div class="modal-buttons"><button class="modal-btn cancel-btn" id="resetAppearance">Reset</button><button class="modal-btn ok-btn" id="doneAppearance">Done</button></div>
+  </div>
+</div>
+<!-- =====================================================
+     FIREBASE & SCRIPT
+===================================================== -->
+<script type="module">
+import {
+    initializeApp
+} from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+import {
+    getFirestore,
+    collection,
+    addDoc,
+    doc,
+    updateDoc,
+    deleteDoc,
+    getDocs,
+    onSnapshot,
+    query,
+    orderBy,
+    limit,
+    serverTimestamp,
+    increment
+} from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
+/* =====================================================
+   FIREBASE CONFIG PLACEHOLDER
+===================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyA0lTykwwEoaP7-Sp2pIJ5JJYkJxolsEoM",
+  authDomain: "rainbowclassescommunity.firebaseapp.com",
+  projectId: "rainbowclassescommunity",
+  storageBucket: "rainbowclassescommunity.firebasestorage.app",
+  messagingSenderId: "908561934606",
+  appId: "1:908561934606:web:9835e2475f6d59bf020f5f"
+};
+/* =====================================================
+   FIREBASE INITIALIZATION
+===================================================== */
+let firebaseReady = false;
+let app = null;
+let db = null;
+try{
+    if(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId){
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        firebaseReady = true;
+    }else{
+        console.warn("Firebase config अभी खाली है।");
+    }
+}catch(error){
+    console.error("Firebase initialization error:", error);
+}
+/* =====================================================
+   USER DATABASE
+===================================================== */
+const studentData = {
+    "cm010":"🧑🏻‍💻 Chandramani",
+    "omi100":"🤵🏻 Munna Kumar",
+    "pk121":"🤵🏻 Priyanshu kumar",
+    "ssjkr":"👨🏻‍🏫 PRIYE RANJAN KUMAR",
+    "sk100":"👨🏻‍🏫 Santosh sir",
+    "sk180":"👨🏻‍🏫 Shambhu Sir",
+    "sk450":"👨🏻‍🏫 Sanjiv Sir",
+    "rk120":"👨🏻‍🏫 Raushan Sir",
+    "harry":"👨🏻‍🏭 Kishan Raj",
+    "185428":"🤵🏻 Satyam Kumar",
+    "629748":"🤵🏻 Shivam Kumar - 1",
+    "952863":"🤵🏻 Niraj Kumar",
+    "952853":"🤵🏻 Shivam Kumar - 2",
+    "597426":"🤵🏻 Sachin Kumar",
+    "975795":"🤵🏻 Sunny Kumar",
+    "119621":"🤵🏻 Aayush Kumar - 1 (DM)",
+    "442073":"🤵🏻 Utkarsh Kumar",
+    "448521":"🤵🏻 Avinash Kumar",
+    "951074":"🤵🏻 Sushant Kumar",
+    "700636":"🤵🏻 Aayush Kumar - 2 (MP)",
+    "274170":"🤵🏻 Deepak Kumar",
+    "273806":"🤵🏻 Nishant Kumar",
+    "374260":"🤵🏻 Ritesh Kumar",
+    "269632":"🤵🏻 Bablu Kumar",
+    "328537":"🤵🏻 Prince Kumar",
+    "375269":"🤵🏻‍♀️ Kajal Kumari - 2 (MO)",
+    "386436":"🤵🏻‍♀️ Anjali Kumari",
+    "537964":"🤵🏻‍♀️ Pushpanjali Kumari",
+    "182528":"🤵🏻‍♀️ Sadhna Kumari",
+    "100636":"🤵🏻‍♀️ Neha Kumari - 1 (MO)",
+    "274279":"🤵🏻‍♀️ Saloni Kumari",
+    "972332":"🤵🏻‍♀️ Sapna Kumari",
+    "207112":"🤵🏻‍♀️ Chandni Kumari - 1",
+    "260416":"🤵🏻‍♀️ Priyanshu Kumari - 1",
+    "241724":"🤵🏻‍♀️ Nisha Kumari - 1",
+    "842875":"🤵🏻‍♀️ Prity (simple)",
+    "651157":"🤵🏻‍♀️ Chandni Kumari - 2",
+    "771852":"🤵🏻‍♀️ Chandni Kumari - 3",
+    "577698":"🤵🏻‍♀️ Nisha Kumari - 2",
+    "650095":"🤵🏻‍♀️ Sakshi Kumari",
+    "855048":"🤵🏻‍♀️ Niharika Kumari",
+    "658046":"🤵🏻‍♀️ Tanya Kumari",
+    "665802":"🤵🏻‍♀️ Prity Kumari",
+    "485285":"🤵🏻‍♀️ Kajal Kumari - 1",
+    "875875":"🤵🏻‍♀️ Khushbu Kumari",
+    "735483":"🤵🏻‍♀️ Priti Sharma",
+    "883484":"🤵🏻‍♀️ Jaya Kumari",
+    "358624":"🤵🏻‍♀️ Nikku Kumari",
+    "648150":"🤵🏻‍♀️ Komal Kumari",
+    "678138":"🤵🏻‍♀️ Neha Kumari",
+    "275325": "🤵🏻‍♀️ Priyam Kumari",
+    "826732": "🤵🏻‍♀️ Lakshmi Kumari - 2"
+};
+/* =====================================================
+   CONSTANTS & STATE
+===================================================== */
+const COMMENTS_COLLECTION = "portal_comments";
+const ADMIN_PIN = "xyz";
+let globalMessages = [];
+let unsubscribeMessages = null;
+let currentLimit = 20;
+let adminLoggedIn = false;
+let myMessagesOnly = false;
+let selectedImageFiles = []; // Multiple images support array
+let selectedAudioBlob = null;
+let audioRecorder = null;
+let audioChunks = [];
+let audioState = "idle";
+let modalCallback = null;
+const viewedMessages = new Set();
+/* =====================================================
+   ELEMENTS
+===================================================== */
+const brandButton = document.getElementById("brandButton");
+const userIdInput = document.getElementById("userIdInput");
+const adminPinInput = document.getElementById("adminPinInput");
+const clearAllBtn = document.getElementById("clearAllBtn");
+const messagesList = document.getElementById("messagesList");
+const messageInput = document.getElementById("messageInput");
+const sendBtn = document.getElementById("sendBtn");
+const imageBtn = document.getElementById("imageBtn");
+const imageInput = document.getElementById("imageInput");
+const voiceBtn = document.getElementById("voiceBtn");
+const toast = document.getElementById("toast");
+const filterBanner = document.getElementById("filterBanner");
+const heroSection = document.getElementById("heroSection");
+const backHomeBtn = document.getElementById("backHomeBtn");
+/* =====================================================
+   UTILITIES
+===================================================== */
+function normalizeID(value){
+    return String(value || "").toLowerCase().replace(/\s+/g,"");
+}
+function escapeHTML(value){
+    const div = document.createElement("div");
+    div.textContent = value ?? "";
+    return div.innerHTML;
+}
+function linkify(value){
+    const escaped = escapeHTML(value);
+    return escaped.replace(/(https?:\/\/[^\s<]+)/g, url => {
+        return `<a class="chat-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+    });
+}
+function showToast(message){
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => { toast.classList.remove("show"); }, 2600);
+}
+function formatTime(timestamp){
+    if(!timestamp) return "Now";
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+    return date.toLocaleTimeString("en-IN", { hour:"numeric", minute:"2-digit" });
+}
+function formatDate(timestamp){
+    if(!timestamp) return "Today";
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+    const now = new Date();
+    if(date.getDate() === now.getDate() && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()){
+        return "Today";
+    }
+    return date.toLocaleDateString("en-IN", { day:"numeric", month:"long", year:"numeric" });
+}
+function getCurrentDisplayName(){
+    const id = normalizeID(userIdInput.value);
+    if(studentData[id]) return studentData[id];
+    if(adminLoggedIn && userIdInput.value.trim()) return userIdInput.value.trim();
+    if(adminLoggedIn) return "Admin";
+    return null;
+}
+function getAvatar(name){
+    if(!name) return "👤";
+    const first = name.trim().split(" ")[0];
+    if(first && !/[a-zA-Z0-9]/.test(first)) return first;
+    return first ? first.charAt(0).toUpperCase() : "👤";
+}
+/* =====================================================
+   MODAL & PROFILE
+===================================================== */
+const generalModal = document.getElementById("generalModal");
+const modalTitle = document.getElementById("modalTitle");
+const modalMessage = document.getElementById("modalMessage");
+const editInput = document.getElementById("editInput");
+const modalCancel = document.getElementById("modalCancel");
+const modalOk = document.getElementById("modalOk");
+function openModal(title, message, type = "alert", callback = null){
+    modalTitle.textContent = title;
+    modalMessage.textContent = message;
+    editInput.style.display = "none";
+    modalCancel.style.display = "inline-block";
+    modalOk.className = "modal-btn ok-btn";
+    modalOk.textContent = "OK";
+    if(type === "alert") modalCancel.style.display = "none";
+    if(type === "danger"){
+        modalOk.className = "modal-btn danger-btn";
+        modalOk.textContent = "Delete";
+    }
+    if(type === "edit"){
+        editInput.style.display = "block";
+        modalOk.textContent = "Save";
+        modalMessage.style.display = "none";
+    }else{
+        modalMessage.style.display = "block";
+    }
+    modalCallback = callback;
+    generalModal.classList.add("show");
+}
+function closeModal(){
+    generalModal.classList.remove("show");
+    editInput.style.display = "none";
+    modalCallback = null;
+}
+modalCancel.addEventListener("click", closeModal);
+modalOk.addEventListener("click", async () => {
+    const callback = modalCallback;
+    closeModal();
+    if(callback) await callback();
+});
+const profileModal = document.getElementById("profileModal");
+const profileTitle = document.getElementById("profileTitle");
+document.getElementById("closeProfile").addEventListener("click", () => profileModal.classList.remove("show"));
+brandButton.addEventListener("click", () => {
+    profileTitle.textContent = getCurrentDisplayName() || "RAINBOW CLASSES";
+    const saved = localStorage.getItem("rainbow_user_id") || "";
+    document.getElementById("profileStudentId").value = saved;
+    profileModal.classList.add("show");
+});
+document.getElementById("myMessagesGrid").addEventListener("click", () => {
+    myMessagesOnly = true;
+    profileModal.classList.remove("show");
+    filterBanner.classList.add("show");
+    heroSection.style.display = "none";
+    renderMessages();
+});
+backHomeBtn.addEventListener("click", () => {
+    myMessagesOnly = false;
+    filterBanner.classList.remove("show");
+    heroSection.style.display = "block";
+    renderMessages();
+});
+/* =====================================================
+   OPTIMIZED BASE64 MEDIA COMPRESSION (HD Quality & controlled size)
+===================================================== */
+imageBtn.addEventListener("click", () => imageInput.click());
+imageInput.addEventListener("change", event => {
+    const files = Array.from(event.target.files);
+    if(!files || files.length === 0){
+        selectedImageFiles = [];
+        return;
+    }
+    const nonImages = files.filter(f => !f.type.startsWith("image/"));
+    if(nonImages.length > 0){
+        openModal("Invalid File", "कृपया केवल image file चुनें।", "alert");
+        imageInput.value = "";
+        selectedImageFiles = [];
+        return;
+    }
+    selectedImageFiles = files;
+    if(files.length === 1){
+        showToast(`Image selected: ${files[0].name}`);
+    } else {
+        showToast(`${files.length} Images selected ✔️`);
+    }
+});
+messageInput.addEventListener("input", () => {
+    messageInput.style.height = "42px";
+    messageInput.style.height = Math.min(messageInput.scrollHeight, 105) + "px";
+});
+// Optimised Image Compression function preserving HD quality (Targets ~500-700 KB per image)
+async function compressImageToBase64(file, maxDimension = 1600, quality = 0.82){
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = event => {
+            const img = new Image();
+            img.onload = () => {
+                let width = img.width;
+                let height = img.height;
+                if(width > maxDimension || height > maxDimension){
+                    if(width > height){
+                        height = Math.round((height * maxDimension) / width);
+                        width = maxDimension;
+                    }else{
+                        width = Math.round((width * maxDimension) / height);
+                        height = maxDimension;
+                    }
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, width, height);
+                // Standard HD JPEG compression for perfect clarity without blurriness
+                const base64Data = canvas.toDataURL("image/jpeg", quality);
+                resolve(base64Data);
+            };
+            img.onerror = reject;
+            img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+// Blob to Base64 String Helper for Audio
+function blobToBase64(blob){
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+}
+/* =====================================================
+   AUDIO RECORDING
+===================================================== */
+voiceBtn.addEventListener("click", async () => {
+    if(audioState === "idle"){
+        try{
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audioChunks = [];
+            let options = { audioBitsPerSecond: 16000 };
+            try { audioRecorder = new MediaRecorder(stream, options); }
+            catch(e) { audioRecorder = new MediaRecorder(stream); }
+            
+            audioRecorder.ondataavailable = event => {
+                if(event.data.size > 0) audioChunks.push(event.data);
+            };
+            audioRecorder.onstop = () => {
+                selectedAudioBlob = new Blob(audioChunks, { type: audioRecorder.mimeType || "audio/webm" });
+                stream.getTracks().forEach(track => track.stop());
+                audioState = "recorded";
+                voiceBtn.textContent = "✔️";
+                voiceBtn.title = "Voice ready";
+                showToast("Voice message तैयार है।");
+            };
+            audioRecorder.start();
+            audioState = "recording";
+            voiceBtn.textContent = "⏹";
+            voiceBtn.title = "Stop recording";
+        }catch(error){
+            console.error(error);
+            openModal("Microphone Permission", "Microphone permission नहीं मिली।", "alert");
+        }
+    }else if(audioState === "recording"){
+        if(audioRecorder && audioRecorder.state !== "inactive"){
+            audioRecorder.stop();
+        }
+    }else{
+        selectedAudioBlob = null;
+        audioState = "idle";
+        voiceBtn.textContent = "🎙️";
+        voiceBtn.title = "Voice message";
+    }
+});
+/* =====================================================
+   SEND MESSAGE (DIRECTLY TO FIRESTORE)
+===================================================== */
+sendBtn.addEventListener("click", sendMessage);
+sendBtn.addEventListener("pointerdown", event => event.preventDefault());
+async function sendMessage(){
+    const keepKeyboardOpen = document.activeElement === messageInput;
+    if(!firebaseReady){
+        openModal("Firebase Setup Required", "पहले नया Firebase configuration इस code में डालना होगा।", "alert");
+        return;
+    }
+    const text = messageInput.value.trim();
+    const userId = normalizeID(userIdInput.value);
+    
+    if(!adminLoggedIn && !userId){
+        openModal("User ID Required", "कृपया अपना User ID दर्ज करें।", "alert");
+        return;
+    }
+    if(!text && selectedImageFiles.length === 0 && !selectedAudioBlob){
+        openModal("Empty Message", "कुछ लिखें या image अथवा audio जोड़ें।", "alert");
+        return;
+    }
+    const displayName = getCurrentDisplayName();
+    if(!adminLoggedIn && !studentData[userId]){
+        openModal("Access Denied 🚫", "आपका User ID registered नहीं है।", "alert");
+        return;
+    }
+    
+    // UI Update during processing
+    sendBtn.disabled = true;
+    sendBtn.textContent = "⏳";
+    
+    try{
+        let base64Images = [];
+        let base64Audio = null;
+        
+        if(selectedImageFiles.length > 0){
+            const count = selectedImageFiles.length;
+            // Dynamically adjust per image parameters based on total count to ensure 
+            // perfect HD clarity while keeping overall document payload strictly < 1MB
+            let maxDim = 1600;
+            let quality = 0.82;
+            if(count === 2){ maxDim = 1200; quality = 0.76; }
+            else if(count >= 3){ maxDim = 1000; quality = 0.70; }
+
+            for(const file of selectedImageFiles){
+                const b64 = await compressImageToBase64(file, maxDim, quality);
+                base64Images.push(b64);
+            }
+        }
+        if(selectedAudioBlob){
+            base64Audio = await blobToBase64(selectedAudioBlob);
+        }
+        
+        const payload = {
+            userId: userId || "admin",
+            userName: displayName,
+            text: text,
+            role: adminLoggedIn ? "admin" : "student",
+            parentId: null,
+            likes: 0,
+            views: 0,
+            pinned: false,
+            imageUrl: base64Images.length > 0 ? base64Images[0] : null, // Backward compatibility
+            imageUrls: base64Images, // Array supporting multiple images
+            audioUrl: base64Audio,
+            timestamp: serverTimestamp()
+        };
+        
+        const totalSize = JSON.stringify(payload).length;
+        if(totalSize > 950000){
+            throw new Error("File size limit exceeded 1MB. Please send fewer or smaller images.");
+        }
+        
+        await addDoc(collection(db, COMMENTS_COLLECTION), payload);
+        
+        resetComposer();
+        showToast("Message successfully posted ✔️");
+    }catch(error){
+        console.error("Send message error:", error);
+        openModal("Message Failed", "Message भेजने में समस्या आई। File size limit 1 MB से कम रखें।", "alert");
+    }finally{
+        sendBtn.disabled = false;
+        sendBtn.textContent = "➤";
+        if(keepKeyboardOpen){
+            requestAnimationFrame(()=>messageInput.focus({preventScroll:true}));
+            setTimeout(()=>messageInput.focus({preventScroll:true}),120);
+        }
+    }
+}
+function resetComposer(){
+    messageInput.value = "";
+    messageInput.style.height = "42px";
+    selectedImageFiles = [];
+    selectedAudioBlob = null;
+    imageInput.value = "";
+    audioState = "idle";
+    voiceBtn.textContent = "🎙️";
+    voiceBtn.title = "Voice message";
+}
+/* =====================================================
+   RENDER MEDIA
+===================================================== */
+function mediaHTML(message){
+    let html = "";
+    if(message.audioUrl){
+        html += `
+            <div class="audio-message">
+                <button class="audio-play" onclick="playAudio('${message.id}')">▶</button>
+                <div class="audio-info">
+                    <span class="audio-title">Voice Message 🎵</span>
+                    <span class="audio-status" id="audioStatus_${message.id}">Click to play</span>
+                </div>
+                <audio id="audio_${message.id}" src="${escapeHTML(message.audioUrl)}" preload="metadata"></audio>
+            </div>
+        `;
+    }
+    
+    // Support for multiple images stored in imageUrls, fallback to single imageUrl if older message
+    const images = (message.imageUrls && message.imageUrls.length > 0)
+        ? message.imageUrls
+        : (message.imageUrl ? [message.imageUrl] : []);
+
+    if(images.length > 0){
+        html += `<div class="image-gallery">`;
+        images.forEach(imgSrc => {
+            html += `
+                <img class="shared-image" src="${escapeHTML(imgSrc)}" alt="Shared image" loading="lazy" onclick="openImageViewer(this.src)">
+            `;
+        });
+        html += `</div>`;
+    }
+    return html;
+}
+window.playAudio = function(id){
+    const audio = document.getElementById("audio_" + id);
+    if(!audio) return;
+    document.querySelectorAll("audio").forEach(other => { if(other !== audio) other.pause(); });
+    const status = document.getElementById("audioStatus_" + id);
+    if(audio.paused){
+        audio.play();
+        if(status) status.textContent = "Playing...";
+    }else{
+        audio.pause();
+        if(status) status.textContent = "Paused";
+    }
+    audio.onended = () => { if(status) status.textContent = "Click to play"; };
+};
+/* =====================================================
+   IMAGE VIEWER
+===================================================== */
+const imageViewer = document.getElementById("imageViewer");
+const viewerImage = document.getElementById("viewerImage");
+window.openImageViewer = function(src){
+    viewerImage.src = src;
+    imageViewer.classList.add("show");
+};
+document.getElementById("closeImageViewer").addEventListener("click", () => {
+    imageViewer.classList.remove("show");
+    viewerImage.src = "";
+});
+imageViewer.addEventListener("click", event => {
+    if(event.target === imageViewer) imageViewer.classList.remove("show");
+});
+/* =====================================================
+   EDIT & DELETE MESSAGES
+===================================================== */
+window.editMessage = function(id){
+    const message = globalMessages.find(item => item.id === id);
+    if(!message) return;
+    editInput.value = message.text || "";
+    openModal("Edit Message ✏️", "", "edit", async () => {
+        const newText = editInput.value.trim();
+        if(!newText || newText === message.text) return;
+        try{
+            await updateDoc(doc(db, COMMENTS_COLLECTION, id), {
+                text: newText,
+                editedAt: serverTimestamp()
+            });
+            showToast("Message updated ✔️");
+        }catch(error){
+            console.error(error);
+            openModal("Error", "Message update नहीं हो पाया।", "alert");
+        }
+    });
+};
+window.deleteUserMessage = function(id){
+    openModal("Delete Message", "क्या आप इस message को delete करना चाहते हैं?", "danger", async () => {
+        await deleteMessage(id, false);
+    });
+};
+async function deleteMessage(id, adminDelete = false){
+    try{
+        await deleteDoc(doc(db, COMMENTS_COLLECTION, id));
+        showToast(adminDelete ? "Admin: message deleted." : "Message deleted.");
+    }catch(error){
+        console.error(error);
+        openModal("Delete Error", "Message delete नहीं हो पाया।", "alert");
+    }
+}
+window.adminDeleteMessage = async function(id){
+    if(!adminLoggedIn) return;
+    await deleteMessage(id, true);
+};
+/* =====================================================
+   LIKE & PIN
+===================================================== */
+window.toggleLike = async function(id, currentLikes){
+    const key = "rainbow_liked_" + id;
+    const alreadyLiked = localStorage.getItem(key) === "true";
+    try{
+        if(alreadyLiked){
+            localStorage.removeItem(key);
+            await updateDoc(doc(db, COMMENTS_COLLECTION, id), {
+                likes: Math.max(0, Number(currentLikes || 0) - 1)
+            });
+        }else{
+            localStorage.setItem(key, "true");
+            await updateDoc(doc(db, COMMENTS_COLLECTION, id), {
+                likes: Number(currentLikes || 0) + 1
+            });
+        }
+    }catch(error){ console.error("Like error:", error); }
+};
+window.togglePin = async function(id, currentStatus){
+    if(!adminLoggedIn) return;
+    try{
+        await updateDoc(doc(db, COMMENTS_COLLECTION, id), { pinned: !currentStatus });
+    }catch(error){ console.error("Pin error:", error); }
+};
+/* =====================================================
+   REPLIES
+===================================================== */
+window.toggleReply = function(id){
+    const box = document.getElementById("reply_" + id);
+    if(box) box.classList.toggle("show");
+};
+window.toggleReplies = function(id){
+    const box = document.getElementById("replies_" + id);
+    if(box) box.classList.toggle("show");
+};
+window.postReply = async function(parentId){
+    if(!firebaseReady) return;
+    const input = document.getElementById("replyInput_" + parentId);
+    if(!input) return;
+    const text = input.value.trim();
+    if(!text){
+        showToast("Reply खाली है।");
+        return;
+    }
+    const userId = normalizeID(userIdInput.value);
+    if(!adminLoggedIn && !studentData[userId]){
+        openModal("Access Denied", "Reply करने के लिए valid User ID चाहिए।", "alert");
+        return;
+    }
+    const displayName = getCurrentDisplayName();
+    try{
+        await addDoc(collection(db, COMMENTS_COLLECTION), {
+            userId: userId || "admin",
+            userName: displayName,
+            text: text,
+            role: adminLoggedIn ? "admin" : "student",
+            parentId: parentId,
+            likes: 0,
+            views: 0,
+            pinned: false,
+            imageUrl: null,
+            imageUrls: [],
+            audioUrl: null,
+            timestamp: serverTimestamp()
+        });
+        input.value = "";
+        showToast("Reply posted ✔️");
+    }catch(error){
+        console.error(error);
+        showToast("Reply send नहीं हुआ।");
+    }
+};
+/* =====================================================
+   RENDER MESSAGES
+===================================================== */
+function renderMessages(){
+    let mainMessages = globalMessages.filter(message => !message.parentId);
+    const replies = globalMessages.filter(message => message.parentId);
+    const currentUser = getCurrentDisplayName();
+    
+    if(myMessagesOnly && currentUser){
+        mainMessages = mainMessages.filter(message => message.userName === currentUser);
+    }
+    if(!mainMessages.length){
+        messagesList.innerHTML = `
+            <div class="state-box">
+                ${myMessagesOnly ? "आपने अभी तक कोई message नहीं भेजा है।" : "अभी कोई discussion नहीं हुई है। पहला message भेजें!"}
+            </div>
+        `;
+        return;
+    }
+    const pinned = mainMessages.filter(message => message.pinned);
+    const normal = mainMessages.filter(message => !message.pinned);
+    mainMessages = [...pinned, ...normal];
+    
+    messagesList.innerHTML = "";
+    let lastDate = "";
+    
+    mainMessages.forEach(message => {
+        const dateHeader = formatDate(message.timestamp);
+        if(dateHeader !== lastDate){
+            const divider = document.createElement("div");
+            divider.className = "date-divider";
+            divider.innerHTML = `<span>${dateHeader}</span>`;
+            messagesList.appendChild(divider);
+            lastDate = dateHeader;
+        }
+        
+        const messageReplies = replies
+            .filter(reply => reply.parentId === message.id)
+            .sort((a,b) => (a.timestamp?.toMillis?.() || 0) - (b.timestamp?.toMillis?.() || 0));
+        
+        const currentUserName = getCurrentDisplayName();
+        const isOwner = currentUserName && currentUserName === message.userName;
+        const isAdmin = message.role === "admin";
+        const likes = Number(message.likes || 0);
+        const views = Number(message.views || 0);
+        const replyHTML = messageReplies.map(reply => {
+            const replyOwner = currentUserName && currentUserName === reply.userName;
+            return `
+                <div class="reply-card ${reply.role === "admin" ? "admin" : ""}">
+                    ${isOwner ? `<button class="reply-delete-owner" onclick="deleteUserMessage('${reply.id}')">✕</button>` : ""}
+                    <div class="message-header" style="padding-right:20px;">
+                        <span class="user-name">${escapeHTML(reply.userName || "User")}</span>
+                        ${reply.role === "admin" ? `<span class="admin-badge">Admin</span>` : ""}
+                    </div>
+                    <div class="message-text">${linkify(reply.text || "")}</div>
+                    <div class="message-actions">
+                        <div class="left-actions">
+                            ${replyOwner ? `
+                                <button class="action" onclick="editMessage('${reply.id}')">Edit</button>
+                                <button class="action" onclick="deleteUserMessage('${reply.id}')">Del</button>
+                            ` : ""}
+                            ${adminLoggedIn ? `
+                                <button class="action" style="color:#ef4444;" onclick="adminDeleteMessage('${reply.id}')">Admin Del</button>
+                            ` : ""}
+                        </div>
+                    </div>
+                    <div style="text-align:right; margin-top:4px; color:#6b7280; font-size:9px;">
+                        ${formatTime(reply.timestamp)}
+                    </div>
+                </div>
+            `;
+        }).join("");
+        const card = document.createElement("article");
+        card.className = "message-row";
+        card.dataset.commentId = message.id;
+        card.innerHTML = `
+            <div class="avatar">${getAvatar(message.userName)}</div>
+            <div class="message-card ${isAdmin ? "admin" : ""}">
+                <div class="message-header">
+                    <span class="user-name">${escapeHTML(message.userName || "User")}</span>
+                    ${isAdmin ? `<span class="admin-badge">Admin</span>` : ""}
+                    ${message.pinned ? `<span class="pin-badge">📌</span>` : ""}
+                    <span class="header-separator">│</span>
+                    <span class="message-meta">
+                        <span class="time-text">${formatTime(message.timestamp)}</span>
+                        <span class="views-text">👁 ${views}</span>
+                    </span>
+                    <button class="like" onclick="toggleLike('${message.id}',${likes})" aria-label="Like message">
+                        ❤️ <span class="like-count">${likes}</span>
+                    </button>
+                </div>
+                <div class="message-text">${linkify(message.text || "")}</div>
+                ${mediaHTML(message)}
+                <div class="message-actions">
+                    <div class="left-actions">
+                        <button class="action" onclick="toggleReply('${message.id}')">Reply</button>
+                        ${messageReplies.length ? `
+                            <button class="action" onclick="toggleReplies('${message.id}')">View Replies (${messageReplies.length})</button>
+                        ` : ""}
+                        ${isOwner ? `
+                            <button class="action" style="color:#2563eb;" onclick="editMessage('${message.id}')">Edit</button>
+                            <button class="action" style="color:#ef4444;" onclick="deleteUserMessage('${message.id}')">Delete</button>
+                        ` : ""}
+                    </div>
+                    <div class="admin-actions">
+                        <button class="admin-action pin" onclick="togglePin('${message.id}',${!!message.pinned})">${message.pinned ? "📍 Unpin" : "📌 Pin"}</button>
+                        <button class="admin-action delete" onclick="adminDeleteMessage('${message.id}')">🗑️ Delete</button>
+                    </div>
+                </div>
+                <div class="reply-box" id="reply_${message.id}">
+                    <textarea id="replyInput_${message.id}" placeholder="Type your reply..."></textarea>
+                    <button class="send-reply" onclick="postReply('${message.id}')">Send 📨</button>
+                </div>
+                <div class="replies" id="replies_${message.id}">${replyHTML}</div>
+            </div>
+        `;
+        messagesList.appendChild(card);
+    });
+    if(globalMessages.length >= currentLimit){
+        const loadMore = document.createElement("button");
+        loadMore.className = "load-more";
+        loadMore.textContent = "और Messages Load करें ⬇️";
+        loadMore.onclick = () => {
+            currentLimit += 20;
+            subscribeMessages();
+        };
+        messagesList.appendChild(loadMore);
+    }
+    setupViewCounter();
+}
+/* =====================================================
+   VIEW COUNTER
+===================================================== */
+function setupViewCounter(){
+    if(!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if(!entry.isIntersecting) return;
+            const id = entry.target.dataset.commentId;
+            if(!id || viewedMessages.has(id)) return;
+            setTimeout(async () => {
+                if(viewedMessages.has(id)) return;
+                viewedMessages.add(id);
+                try{
+                    await updateDoc(doc(db, COMMENTS_COLLECTION, id), { views: increment(1) });
+                }catch(error){ console.warn("View count error:", error); }
+            }, 1000);
+        });
+    }, { threshold: .6 });
+    document.querySelectorAll("[data-comment-id]").forEach(element => observer.observe(element));
+}
+/* =====================================================
+   FIRESTORE SUBSCRIPTION
+===================================================== */
+function subscribeMessages(){
+    if(!firebaseReady){
+        messagesList.innerHTML = `
+            <div class="state-box">
+                🔧 Firebase अभी configure नहीं हुआ है।<br><br>
+                नया Firebase config code के <b>firebaseConfig</b> section में डालें।
+            </div>
+        `;
+        return;
+    }
+    if(unsubscribeMessages) unsubscribeMessages();
+    const q = query(
+        collection(db, COMMENTS_COLLECTION),
+        orderBy("timestamp", "desc"),
+        limit(currentLimit)
+    );
+    unsubscribeMessages = onSnapshot(q, snapshot => {
+        globalMessages = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+        renderMessages();
+    }, error => {
+        console.error("Firestore listener error:", error);
+        messagesList.innerHTML = `
+            <div class="state-box">
+                ❌ Messages load नहीं हो पाए।<br>
+                Firebase Firestore rules/index/config जाँचें।
+            </div>
+        `;
+    });
+}
+/* =====================================================
+   LISTENERS & LOGIC
+===================================================== */
+userIdInput.addEventListener("input", () => {
+    const id = normalizeID(userIdInput.value);
+    const name = studentData[id];
+    const newText = name || "RAINBOW CLASSES";
+    
+    // Persist every entered ID, even before the name lookup completes.
+    const enteredId = userIdInput.value.trim();
+    if(enteredId) localStorage.setItem("rainbow_user_id", enteredId);
+    else localStorage.removeItem("rainbow_user_id");
+    // Smooth animation logic for name show-up
+    if (brandButton.textContent !== newText) {
+        brandButton.style.opacity = "0";
+        brandButton.style.transform = "scale(0.95)";
+        
+        setTimeout(() => {
+            brandButton.textContent = newText;
+            brandButton.style.opacity = "1";
+            brandButton.style.transform = "scale(1)";
+            
+            if(myMessagesOnly){
+                myMessagesOnly = false;
+                filterBanner.classList.remove("show");
+                heroSection.style.display = "block";
+            }
+            renderMessages();
+        }, 200);
+    } else {
+        if(myMessagesOnly){
+            myMessagesOnly = false;
+            filterBanner.classList.remove("show");
+            heroSection.style.display = "block";
+        }
+        renderMessages();
+    }
+});
+// Profile-based Student ID and Admin access. The header stays uncluttered.
+const profileStudentId = document.getElementById("profileStudentId");
+function applyStudentId(value){
+    userIdInput.value = (value || "").trim();
+    userIdInput.dispatchEvent(new Event("input", {bubbles:true}));
+    const id = normalizeID(userIdInput.value);
+    document.getElementById("profileAccessHint").textContent = studentData[id] ? `Welcome, ${studentData[id]}` : (id ? "ID सेव हो गई। नाम उपलब्ध होने पर दिखेगा।" : "Student ID डालकर Continue करें।");
+}
+document.getElementById("saveStudentId").addEventListener("click", () => {
+    applyStudentId(profileStudentId.value);
+    if(profileStudentId.value.trim()) profileModal.classList.remove("show");
+});
+profileStudentId.addEventListener("keydown", e => {if(e.key === "Enter") document.getElementById("saveStudentId").click();});
+profileStudentId.addEventListener("input", () => {const v=profileStudentId.value.trim();if(v)localStorage.setItem("rainbow_user_id",v);});
+function activateAdmin(pin){
+    const value=(pin||"").trim().toLowerCase();
+    adminPinInput.value=value;
+    adminLoggedIn=value===ADMIN_PIN;
+    if(adminLoggedIn){
+        sessionStorage.setItem("rainbow_admin_session_pin", value);
+        document.body.classList.add("admin-mode");
+        clearAllBtn.classList.add("show");
+        adminPopoverClearButton.disabled=false;
+        adminPopoverClearButton.innerHTML='<span class="admin-clear-icon" aria-hidden="true">🗑️</span><span class="admin-clear-label">Clear All</span>';
+        document.getElementById("adminPopover").classList.add("admin-unlocked");
+    } else {
+        sessionStorage.removeItem("rainbow_admin_session_pin");
+        document.body.classList.remove("admin-mode");
+        clearAllBtn.classList.remove("show");
+        adminPopoverClearButton.disabled=true;
+        adminPopoverClearButton.innerHTML="";
+        document.getElementById("adminPopover").classList.remove("admin-unlocked");
+    }
+    renderMessages();
+    return adminLoggedIn;
+}
+const adminPopoverPinField=document.getElementById("adminPopoverPin");
+const adminPopoverClearButton=document.getElementById("adminPopoverClear");
+const adminPopoverStatus=document.getElementById("adminPopoverStatus");
+adminPopoverPinField.addEventListener("input",()=>{
+    const value=adminPopoverPinField.value.trim();
+    const ok=activateAdmin(value.length >= 3 ? value : "");
+    if(ok) adminPopoverStatus.textContent="Admin Mode Active 🔐";
+    else adminPopoverStatus.textContent=value ? "PIN सही नहीं है।" : "Admin PIN दर्ज करें";
+});
+adminPopoverClearButton.addEventListener("click",()=>{
+    if(!adminLoggedIn) return;
+    clearAllBtn.click();
+});
+// Restore Admin access only within this browser tab's current session.
+const activeSessionPin=sessionStorage.getItem("rainbow_admin_session_pin");
+if(activeSessionPin && activateAdmin(activeSessionPin)){
+    adminPopoverPinField.value=activeSessionPin;
+    adminPopoverStatus.textContent="Admin Mode Active 🔐";
+}
+adminPinInput.addEventListener("input", () => { activateAdmin(adminPinInput.value); });
+clearAllBtn.addEventListener("click", () => {
+    if(!adminLoggedIn) return;
+    openModal("⚠️ Delete All", "क्या आप सभी community messages permanently delete करना चाहते हैं?", "danger", async () => {
+        try{
+            const snapshot = await getDocs(collection(db, COMMENTS_COLLECTION));
+            for(const item of snapshot.docs){
+                await deleteDoc(doc(db, COMMENTS_COLLECTION, item.id));
+            }
+            showToast("All messages deleted.");
+        }catch(error){
+            console.error(error);
+            openModal("Error", "सभी messages delete नहीं हो पाए।", "alert");
+        }
+    });
+});
+subscribeMessages();
+window.addEventListener("beforeunload", () => {
+    if(unsubscribeMessages) unsubscribeMessages();
+});
+/* =====================================================
+   INITIALIZE SAVED USER FROM LOCAL STORAGE
+===================================================== */
+const savedUserId = localStorage.getItem("rainbow_user_id");
+if(savedUserId){
+    userIdInput.value = savedUserId;
+    const profileIdField=document.getElementById("profileStudentId");if(profileIdField)profileIdField.value=savedUserId;
+    const id = normalizeID(savedUserId);
+    if(studentData[id]) brandButton.textContent = studentData[id];
+}
+// Admin PIN is deliberately never restored or persisted.
+localStorage.removeItem("rainbow_admin_pin");
+</script>
+
+<script>
+/* Appearance preferences are intentionally isolated from Firebase/message logic. */
+(()=>{
+ const $=id=>document.getElementById(id), body=document.body, key='rainbow_appearance_v2';
+ body.classList.remove('dark');try{localStorage.removeItem('rainbow_dark_mode')}catch(_){}
+ const defaults={wallpaper:'dots',bubble:'royal',sent:true,received:true,tap:false,motion:true};
+ let prefs={...defaults}; let audioCtx=null; let observerReady=false; let lastSeenIds=new Set();
+ function load(){try{prefs={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){prefs={...defaults}} apply(); syncControls()}
+ function save(){localStorage.setItem(key,JSON.stringify(prefs))}
+ function apply(){
+  body.dataset.wallpaper=prefs.wallpaper;body.dataset.bubble=prefs.bubble;
+  body.classList.toggle('no-message-motion',!prefs.motion);
+  const patterns={
+   dots:'radial-gradient(circle at 1px 1px,rgba(112,126,166,.15) 1px,transparent 1.5px) 0 0/22px 22px,linear-gradient(180deg,#f5f7fc,#f0f3fa)',
+   lavender:'radial-gradient(ellipse at 15% 10%,#e5ddff 0,transparent 48%),linear-gradient(145deg,#f7f5ff,#eeeaff)',
+   ocean:'radial-gradient(circle at 85% 15%,#c9f0f0 0,transparent 42%),linear-gradient(145deg,#f0fbfc,#e5f2f7)',
+   sand:'radial-gradient(circle at 10% 15%,#f7e4c8 0,transparent 45%),linear-gradient(145deg,#fffaf1,#f7efe2)',
+   mint:'radial-gradient(circle at 1px 1px,#b8dfd0 1px,transparent 1.5px) 0 0/24px 24px,linear-gradient(145deg,#f1fbf6,#e6f4ed)',
+   midnight:'radial-gradient(circle at 1px 1px,#34496b 1px,transparent 1.5px) 0 0/24px 24px,linear-gradient(145deg,#18263e,#243653)',
+   rose:'radial-gradient(ellipse at 90% 5%,#ffd8e5 0,transparent 48%),linear-gradient(145deg,#fff5f8,#f8eaf0)',
+   graphite:'radial-gradient(circle at 1px 1px,#c5cbd5 1px,transparent 1.5px) 0 0/24px 24px,linear-gradient(145deg,#f2f4f7,#e4e8ee)',
+   aurora:'radial-gradient(ellipse at 10% 0%,#d8e8ff 0,transparent 42%),radial-gradient(ellipse at 90% 100%,#d8f4e8 0,transparent 45%),linear-gradient(145deg,#f4f8ff,#edf8f4)',
+   peach:'radial-gradient(ellipse at 85% 10%,#ffe0c8 0,transparent 46%),linear-gradient(145deg,#fff8f1,#fceee5)'
+  };
+  body.style.backgroundImage=patterns[prefs.wallpaper]||patterns.dots;
+  const tints={royal:'rgba(230,237,255,.92)',teal:'rgba(222,248,245,.92)',emerald:'rgba(224,248,235,.92)',violet:'rgba(239,231,255,.92)',rose:'rgba(255,232,240,.92)',amber:'rgba(255,245,220,.94)',sky:'rgba(224,244,255,.94)',slate:'rgba(231,237,244,.94)',indigo:'rgba(229,232,255,.94)',aqua:'rgba(219,248,250,.94)'};
+  document.documentElement.style.setProperty('--bubble-tint',tints[prefs.bubble]||tints.royal);
+}
+ function syncControls(){
+  document.querySelectorAll('[data-wallpaper]').forEach(b=>b.classList.toggle('active',b.dataset.wallpaper===prefs.wallpaper));
+  document.querySelectorAll('[data-bubble]').forEach(b=>b.classList.toggle('active',b.dataset.bubble===prefs.bubble));
+  $('soundSent').checked=prefs.sent;$('soundReceived').checked=prefs.received;$('soundTap').checked=prefs.tap;$('motionEnabled').checked=prefs.motion;
+ }
+ function tone(kind='tap'){
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();
+   const now=audioCtx.currentTime, osc=audioCtx.createOscillator(), gain=audioCtx.createGain();osc.connect(gain);gain.connect(audioCtx.destination);
+   osc.type='sine';osc.frequency.setValueAtTime(kind==='received'?740:kind==='sent'?560:430,now);osc.frequency.exponentialRampToValueAtTime(kind==='received'?980:kind==='sent'?760:520,now+.085);
+   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.045,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.13);osc.start(now);osc.stop(now+.14);
+  }catch(e){}
+ }
+ const adminPopover=$('adminPopover'), adminMenuBtn=$('adminMenuBtn'), adminPopoverPin=$('adminPopoverPin');
+ function closeAdminPopover(){adminPopover.classList.remove('open');adminPopover.setAttribute('aria-hidden','true');adminMenuBtn.setAttribute('aria-expanded','false')}
+ adminMenuBtn.addEventListener('click',e=>{
+  e.stopPropagation();
+  const open=adminPopover.classList.toggle('open');
+  adminPopover.setAttribute('aria-hidden',String(!open));
+  adminMenuBtn.setAttribute('aria-expanded',String(open));
+  if(open){
+   // Opening the panel must not summon the keyboard. The user taps the PIN field when ready.
+   const savedAdminPin=sessionStorage.getItem('rainbow_admin_session_pin');
+   if(savedAdminPin){
+    adminPopoverPin.value=savedAdminPin;
+    $('adminPopoverStatus').textContent='Admin Mode Active 🔐';
+    adminPopover.classList.add('admin-unlocked');
+   }else{
+    adminPopoverPin.value='';
+    $('adminPopoverStatus').textContent='Admin PIN दर्ज करें';
+    adminPopover.classList.remove('admin-unlocked');
+   }
+  }
+ });
+ document.addEventListener('click',e=>{if(!adminPopover.contains(e.target)&&e.target!==adminMenuBtn)closeAdminPopover()});
+ const modal=$('appearanceModal'), profile=$('profileModal');
+ let panelStack=[];
+ const views={background:'wallpaperView',bubble:'bubbleView',sound:'soundView'};
+ function showView(which,push=true){
+   if(push && document.querySelector('.settings-view:not([hidden])')) panelStack.push(document.querySelector('.settings-view:not([hidden])').id);
+   Object.values(views).forEach(id=>$(id).hidden=true);
+   const view=$(views[which]);if(view)view.hidden=false;
+   $('settingsPanelTitle').textContent=which==='background'?'Chat Background':which==='bubble'?'Bubble Colours':'Sounds & Effects';
+   $('settingsBack').textContent='‹ Back';
+   syncControls();
+ }
+ function openSettings(which){profile.classList.remove('show');setTimeout(()=>{modal.classList.add('show');panelStack=[];showView(which,false);},180)}
+ [['backgroundGrid','background'],['bubbleGrid','bubble'],['soundGrid','sound']].forEach(([id,which])=>{
+   const el=$(id);if(!el)return;el.addEventListener('click',()=>openSettings(which));
+   el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSettings(which)}});
+ });
+ function close(){modal.classList.remove('show');panelStack=[]}
+ $('closeAppearance').addEventListener('click',close);$('doneAppearance').addEventListener('click',close);
+ $('settingsBack').addEventListener('click',()=>{if(panelStack.length){const previous=panelStack.pop();Object.values(views).forEach(id=>$(id).hidden=true);$(previous).hidden=false;}else{close();setTimeout(()=>profile.classList.add('show'),180)}});
+ modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modal.classList.contains('show')){if(panelStack.length)$('settingsBack').click();else close()}else if(profile.classList.contains('show'))profile.classList.remove('show');else closeAdminPopover()}});
+ $('wallpaperChoices').addEventListener('click',e=>{const b=e.target.closest('[data-wallpaper]');if(!b)return;prefs.wallpaper=b.dataset.wallpaper;save();apply();syncControls();if(prefs.tap)tone('tap')});
+ $('bubbleChoices').addEventListener('click',e=>{const b=e.target.closest('[data-bubble]');if(!b)return;prefs.bubble=b.dataset.bubble;save();apply();syncControls();if(prefs.tap)tone('tap')});
+ [['soundSent','sent'],['soundReceived','received'],['soundTap','tap'],['motionEnabled','motion']].forEach(([id,k])=>$(id).addEventListener('change',e=>{prefs[k]=e.target.checked;save();apply();syncControls();if(k==='tap'&&prefs.tap)tone('tap')}));
+ $('resetAppearance').addEventListener('click',()=>{prefs={...defaults};save();apply();syncControls()});
+ // Sound is synthesized locally; no audio file/network request is used.
+ const send=$('sendBtn');if(send)send.addEventListener('click',()=>{if(prefs.sent&&($('messageInput').value.trim()||$('imageInput').files.length||$('voiceBtn').textContent==='✔️'))setTimeout(()=>tone('sent'),90)});
+ // Detect newly rendered community message cards after the initial page load.
+ const list=$('messagesList');if(list){const initial=setTimeout(()=>{observerReady=true;list.querySelectorAll('[data-comment-id]').forEach(n=>lastSeenIds.add(n.dataset.commentId))},1600);
+  const mo=new MutationObserver(()=>{if(!observerReady)return;const nodes=[...list.querySelectorAll('[data-comment-id]')];const ids=new Set(nodes.map(n=>n.dataset.commentId));let added=false;ids.forEach(id=>{if(!lastSeenIds.has(id))added=true});if(added&&prefs.received)tone('received');lastSeenIds=ids});mo.observe(list,{childList:true,subtree:true});
+ }
+ document.addEventListener('click',e=>{if(!prefs.tap)return;const b=e.target.closest('button,.grid-item');if(b&&!b.closest('#appearanceModal')&&!b.closest('#sendBtn'))tone('tap')});
+
+ // Stable Android keyboard layout: the page itself never scrolls; only the feed does.
+ (()=>{
+  const header=document.querySelector('.top-dock'),dock=document.querySelector('.bottom-dock'),feed=document.querySelector('.portal'),input=$('messageInput'),vv=window.visualViewport;
+  function sync(){
+   const keyboard=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
+   document.documentElement.style.setProperty('--keyboard-inset',(keyboard>110?keyboard:0)+'px');
+   if(header){header.style.top='0px';header.style.transform='none';}
+   if(dock)dock.style.bottom='var(--keyboard-inset)';
+  }
+  input.addEventListener('focus',()=>{
+   sync();
+   // Scroll feed to its first message; do not scroll the document/header.
+   requestAnimationFrame(()=>{const first=$('messagesList');if(first){const a=first.getBoundingClientRect(),b=feed.getBoundingClientRect();feed.scrollTo({top:feed.scrollTop+a.top-b.top-7,behavior:'smooth'});}setTimeout(sync,180);setTimeout(sync,420)});
+  });
+  input.addEventListener('blur',()=>setTimeout(sync,160));
+  if(vv){vv.addEventListener('resize',sync);vv.addEventListener('scroll',sync)}
+  window.addEventListener('resize',sync);sync();
+ })();
+
+ load();
+})();
+</script>
+
+</body>
+</html>
+
