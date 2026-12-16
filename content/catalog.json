@@ -1,0 +1,67 @@
+{
+  "class": "12th",
+  "board": "Bihar Board",
+  "curriculum_note": "NCERT-aligned starter chapter list; verify Hindi textbook edition used by your school.",
+  "subjects": [
+    {
+      "name": "Physics",
+      "folder": "physics",
+      "chapters": [
+        {
+          "name": "Electric Charges and Fields",
+          "folder": "chapter-1"
+        }
+      ]
+    },
+    {
+      "name": "Chemistry",
+      "folder": "chemistry",
+      "chapters": [
+        {
+          "name": "Solutions",
+          "folder": "chapter-1"
+        }
+      ]
+    },
+    {
+      "name": "Mathematics",
+      "folder": "mathematics",
+      "chapters": [
+        {
+          "name": "Relations and Functions",
+          "folder": "chapter-1"
+        }
+      ]
+    },
+    {
+      "name": "Biology",
+      "folder": "biology",
+      "chapters": [
+        {
+          "name": "Sexual Reproduction in Flowering Plants",
+          "folder": "chapter-1"
+        }
+      ]
+    },
+    {
+      "name": "Hindi",
+      "folder": "hindi",
+      "chapters": [
+        {
+          "name": "आत्मपरिचय एवं एक गीत",
+          "folder": "chapter-1"
+        }
+      ]
+    },
+    {
+      "name": "English",
+      "folder": "english",
+      "chapters": [
+        {
+          "name": "The Last Lesson",
+          "folder": "chapter-1"
+        }
+      ]
+    }
+  ]
+}
