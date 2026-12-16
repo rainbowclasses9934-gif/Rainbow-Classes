@@ -1,0 +1,9 @@
+{
+  "buttons": [
+    {
+      "name": "DPP PDF",
+      "url": "",
+      "enabled": false
+    }
+  ]
+}
