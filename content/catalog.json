@@ -474,6 +474,15 @@
           "folder": "chapter-21"
         }
       ]
-    }
+    },
+    {
+      "name": "English",
+      "folder": "english",
+      "chapters": [
+        {
+          "name": "Indian Civilization and Culture",
+          "folder": "chapter-1"
+        }
+        }
   ]
 }
