@@ -1056,23 +1056,24 @@ body{color:var(--rc-ink);background:#f3f6fb}
     min-width:0;
 }
 .dpp-subject{
-    color:#596579;
-    font-size:.76rem;
-    font-weight:800;
-    letter-spacing:.35px;
-    text-transform:uppercase;
-    margin-bottom:4px;
+    color:#111827;
+    font-size:1.05rem;
+    font-weight:850;
+    letter-spacing:.2px;
+    text-transform:none;
+    margin-bottom:3px;
 }
 .dpp-chapter{
     color:#344054;
-    font-size:.88rem;
+    font-size:.92rem;
+    font-weight:750;
     line-height:1.4;
     overflow-wrap:anywhere;
 }
 .dpp-title{
-    color:#111827;
-    font-size:1.05rem;
-    font-weight:850;
+    color:#667085;
+    font-size:.82rem;
+    font-weight:500;
     margin-top:4px;
 }
 .dpp-meta{
