@@ -36,14 +36,50 @@ let bannerTimer=null;
 let bannerPaused=false;
 let bannerPointerStart=null;
 
-function readStudentSession(){try{return JSON.parse(localStorage.getItem("rainbowStudentSession")||"null");}catch(_){return null;}}
-function saveStudentSession(data){verifiedStudent=data;try{localStorage.setItem("rainbowStudentSession",JSON.stringify(data));}catch(_){}}
-function clearStudentSession(){verifiedStudent=null;try{localStorage.removeItem("rainbowStudentSession");}catch(_){}}
+const STUDENT_SESSION_KEY="rainbowStudentSession";
+const STUDENT_VERIFY_INTERVAL=24*60*60*1000;
+let studentRefreshInFlight=null;
+function readStudentSession(){try{return JSON.parse(localStorage.getItem(STUDENT_SESSION_KEY)||"null");}catch(_){return null;}}
+function saveStudentSession(data){verifiedStudent={...data,verifiedAt:Number(data.verifiedAt)||Date.now()};try{localStorage.setItem(STUDENT_SESSION_KEY,JSON.stringify(verifiedStudent));}catch(_){}setBrandName(verifiedStudent.name||"");}
+function clearStudentSession(){verifiedStudent=null;try{localStorage.removeItem(STUDENT_SESSION_KEY);}catch(_){}setBrandName("");}
 function setBrandName(name){brandLabel.textContent=name?`Hi, ${name}`:"RAINBOW CLASSES";drawerHeading.textContent=name?`Hi, ${name}`:"Rainbow Classes";}
 setBrandName("");
-async function api(path, options={}){const headers={"Content-Type":"application/json",...(options.headers||{})};if(options.token)headers.Authorization=`Bearer ${options.token}`;const response=await fetch(API_BASE+path,{...options,headers,body:options.data?JSON.stringify(options.data):options.body});let data={};try{data=await response.json();}catch(_){}if(!response.ok)throw new Error(data.message||`Request failed (${response.status})`);return data;}
-async function restoreStudentSession(){const saved=readStudentSession();if(!saved?.token)return;try{const result=await api("/api/student/session",{headers:{Authorization:`Bearer ${saved.token}`}});saveStudentSession({...saved,name:result.name,studentId:result.studentId});setBrandName(result.name);}catch(_){clearStudentSession();setBrandName("");}}
+async function api(path, options={}){const headers={"Content-Type":"application/json",...(options.headers||{})};if(options.token)headers.Authorization=`Bearer ${options.token}`;const response=await fetch(API_BASE+path,{...options,headers,body:options.data?JSON.stringify(options.data):options.body});let data={};try{data=await response.json();}catch(_){}if(!response.ok){const error=new Error(data.message||`Request failed (${response.status})`);error.status=response.status;throw error;}return data;}
+function studentVerificationExpired(session=verifiedStudent){return !session?.verifiedAt||Date.now()-Number(session.verifiedAt)>=STUDENT_VERIFY_INTERVAL;}
+async function refreshStudentVerification(){
+  if(!verifiedStudent?.token||!studentVerificationExpired()||!navigator.onLine)return;
+  if(studentRefreshInFlight)return studentRefreshInFlight;
+  const sessionBeingChecked=verifiedStudent;
+  studentRefreshInFlight=(async()=>{
+    try{
+      const result=await api("/api/student/session",{headers:{Authorization:`Bearer ${sessionBeingChecked.token}`}});
+      if(verifiedStudent?.token!==sessionBeingChecked.token)return;
+      saveStudentSession({...sessionBeingChecked,name:result.name,studentId:result.studentId,verifiedAt:Date.now()});
+      if(drawerOpen){nameForm.hidden=true;continueButton.hidden=false;}
+    }catch(error){
+      // Only a definitive authorization/not-found response revokes access.
+      // Network errors and temporary server failures keep the cached session usable.
+      if(verifiedStudent?.token===sessionBeingChecked.token&&[401,403,404].includes(error.status)){
+        clearStudentSession();
+        if(drawerOpen){nameForm.hidden=false;continueButton.hidden=true;nameFeedback.textContent="आपकी Student Verification समाप्त हो गई है। कृपया दोबारा ID Verify करें।";}
+      }
+    }finally{studentRefreshInFlight=null;}
+  })();
+  return studentRefreshInFlight;
+}
+function restoreStudentSession(){
+  const saved=readStudentSession();
+  if(!saved?.token)return;
+  // Restore the saved identity synchronously so the Home Screen never waits for the network.
+  verifiedStudent={...saved,verifiedAt:Number(saved.verifiedAt)||0};
+  setBrandName(verifiedStudent.name||"");
+  // Check with Cloudflare only after the 24-hour cache has expired.
+  if(studentVerificationExpired()&&navigator.onLine)refreshStudentVerification();
+}
 restoreStudentSession();
+window.addEventListener("online",()=>{if(studentVerificationExpired())refreshStudentVerification();});
+window.addEventListener("focus",()=>{if(studentVerificationExpired())refreshStudentVerification();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&studentVerificationExpired())refreshStudentVerification();});
 
 async function loadCatalog(){
   if(catalogCache)return catalogCache;
@@ -101,7 +137,7 @@ headerBack.addEventListener("click",()=>{if(routeStack.length)history.back();els
 nameForm.addEventListener("submit",async event=>{
   event.preventDefault(); const studentId=nameInput.value.trim(); if(!studentId){nameFeedback.textContent="कृपया Student ID दर्ज करें।";return;}
   const submit=nameForm.querySelector('button[type="submit"]');submit.disabled=true;nameFeedback.textContent="ID जाँची जा रही है...";
-  try{const result=await api("/api/student/verify",{method:"POST",data:{studentId}});saveStudentSession({token:result.token,name:result.name,studentId:result.studentId});setBrandName(result.name);nameForm.hidden=true;continueButton.hidden=false;nameFeedback.textContent=`सफलतापूर्वक सत्यापित: ${result.name}`;}
+  try{const result=await api("/api/student/verify",{method:"POST",data:{studentId}});saveStudentSession({token:result.token,name:result.name,studentId:result.studentId,verifiedAt:Date.now()});setBrandName(result.name);nameForm.hidden=true;continueButton.hidden=false;nameFeedback.textContent=`सफलतापूर्वक सत्यापित: ${result.name}`;}
   catch(error){nameFeedback.textContent=error.message;}
   finally{submit.disabled=false;}
 });
