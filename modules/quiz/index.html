@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+
+<title>RAINBOW CLASSES - Quiz</title>
+
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+
+<body>
+
+
+<!-- TOP BAR -->
+<header id="top-bar" class="top-bar-glass quiz-topbar">
+  <button type="button" id="quiz-nav-back" class="quiz-nav-back-top hidden" onclick="goQuizBack()" aria-label="Back">‹</button>
+  <div id="top-bar-name" class="top-bar-title">RAINBOW CLASSES</div>
+  <button type="button" class="topbar-more hidden" id="quiz-options-trigger" aria-label="Quiz options" onclick="toggleOptionsPanel()"><span>⋮</span></button>
+</header>
+<div id="options-scrim" class="options-scrim" onclick="closeOptionsPanel()"></div>
+<aside id="options-panel" class="options-panel" aria-hidden="true">
+  <div class="options-panel-heading">
+    <span>QUIZ SETUP</span>
+    <button type="button" class="options-panel-close" onclick="closeOptionsPanel()" aria-label="Close">×</button>
+  </div>
+  <section class="palette-card side-palette-card" aria-label="Question Palette">
+    <div class="side-palette-heading">Question Palette</div>
+    <div class="palette-legend">
+      <span><i class="legend-dot legend-current"></i>Current</span>
+      <span><i class="legend-dot legend-answered"></i>Answered</span>
+      <span><i class="legend-dot legend-unanswered"></i>Unanswered</span>
+    </div>
+    <div class="palette-content"><div id="question-palette" class="question-palette"></div></div>
+  </section>
+</aside>
+<div id="result-confetti" class="result-confetti" aria-hidden="true"></div>
+<div class="container">
+
+<!-- SUBJECT / CHAPTER / SET NAVIGATION -->
+<div id="selection-screen" class="card selection-shell">
+  <div id="quiz-subject-screen">
+    <div class="quiz-subject-grid" id="quiz-subject-grid"></div>
+  </div>
+  <div id="quiz-chapter-screen" class="hidden">
+    <div class="chapter-list" id="quiz-chapter-list"></div>
+  </div>
+  <div id="quiz-set-screen" class="hidden">
+    <div class="set-grid" id="quiz-set-grid"></div>
+  </div>
+  <div class="dpp-hidden-fields" aria-hidden="true">
+    <input type="hidden" id="subject-select"><span id="subject-text"></span>
+    <input type="hidden" id="chapter-select"><span id="chapter-text"></span>
+    <input type="hidden" id="quiz-select"><span id="quiz-text"></span>
+  </div>
+</div>
+
+<!-- =========================================================
+     QUIZ SCREEN
+========================================================= -->
+
+<div
+    id="quiz-screen"
+    class="card hidden">
+
+
+    <!-- DPP-MATCHED QUESTION HEADER -->
+    <div class="quiz-header">
+      <div id="q-counter" class="q-counter">प्रश्न 1 / 10</div>
+      <div class="timer-box" id="timer-box"><span id="time-left">10:00</span></div>
+    </div>
+
+
+    <!-- QUESTION -->
+
+    <div
+        class="question-text"
+        id="q-text">
+
+        प्रश्न लोड हो रहा है...
+
+    </div>
+
+
+    <!-- OPTIONS -->
+
+    <div
+        id="options-container">
+    </div>
+
+
+    <!-- NAVIGATION -->
+
+    <div class="nav-btns">
+
+        <button
+            class="btn btn-secondary"
+            id="btn-prev"
+            onclick="prevQuestion()">
+
+            ◄ Previous
+
+        </button>
+
+
+        <button
+            class="btn"
+            id="btn-next"
+            onclick="nextQuestion()">
+
+            Next ►
+
+        </button>
+
+    </div>
+
+
+    <!-- SUBMIT -->
+
+    <div
+        id="submit-area"
+        class="submit-area">
+
+        <button
+            class="btn btn-success"
+            onclick="openSubmitConfirmation()">
+
+            Submit Quiz ✓
+
+        </button>
+
+    </div>
+
+
+\n\n</div>
+
+
+<!-- =========================================================
+     RESULT SCREEN
+========================================================= -->
+
+<div
+    id="result-screen"
+    class="hidden">
+
+
+    <div class="result-main-card">
+
+
+        <div class="result-icon">
+
+            🏆
+
+        </div>
+
+
+        <div class="result-title">
+
+            Quiz Completed!
+
+        </div>
+
+
+        <div
+            class="result-subtitle"
+            id="result-student-line">
+
+            आपका परिणाम तैयार है
+
+        </div>
+
+        <div id="res-name" class="result-student-name"></div>
+
+
+        <div
+            class="result-score"
+            id="res-score">
+
+            0 / 0
+
+        </div>
+
+
+        <div
+            class="result-percent"
+            id="res-percent">
+
+            0%
+
+        </div>
+
+
+        <div class="result-stats">
+
+
+            <div
+                class="stat-box stat-correct">
+
+                <span
+                    id="res-correct"
+                    class="stat-number">
+
+                    0
+
+                </span>
+
+                <span class="stat-label">
+
+                    सही उत्तर
+
+                </span>
+
+            </div>
+
+
+            <div
+                class="stat-box stat-wrong">
+
+                <span
+                    id="res-wrong"
+                    class="stat-number">
+
+                    0
+
+                </span>
+
+                <span class="stat-label">
+
+                    गलत उत्तर
+
+                </span>
+
+            </div>
+
+
+            <div
+                class="stat-box stat-unanswered">
+
+                <span
+                    id="res-unanswered"
+                    class="stat-number">
+
+                    0
+
+                </span>
+
+                <span class="stat-label">
+
+                    अनुत्तरित
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+
+
+
+        <div id="res-id-display" class="hidden"></div>
+
+
+        <div
+            id="result-message"
+            class="result-message">
+
+            बहुत बढ़िया! आपका Quiz सफलतापूर्वक पूरा हो गया।
+
+        </div>
+
+        <div id="result-answer-review" class="result-answer-review"></div>
+
+
+        <button
+            class="btn"
+            onclick="location.reload()">
+
+            🏠 Home
+
+        </button>
+
+    </div>
+
+</div>
+
+
+</div>
+
+
+<!-- =========================================================
+     STUDENT ID MODAL
+========================================================= -->
+
+<div
+    id="id-modal"
+    class="modal-overlay hidden"
+    style="z-index:1500;">
+
+
+    <div class="modal-glass">
+
+
+        <h3
+            style="
+                color:#38bdf8;
+                margin-bottom:20px;
+                font-size:1.4rem;
+                font-weight:600;
+            ">
+
+            Student Verification
+
+        </h3>
+
+
+        <div
+            class="input-group"
+            style="text-align:left;">
+
+            <label>
+
+                Student ID (आईडी):
+
+            </label>
+
+
+            <input
+                type="text"
+                id="enter-student-id"
+                placeholder="अपनी Student ID दर्ज करें"
+                autocomplete="off"
+                oninput="autoFillName()">
+
+        </div>
+
+
+        <div
+            class="input-group"
+            style="text-align:left;">
+
+            <label>
+
+                Name (नाम):
+
+            </label>
+
+
+            <input
+                type="text"
+                id="student-name-display"
+                placeholder="ID डालने पर नाम अपने आप आएगा"
+                readonly
+                onclick="checkIdFirst()">
+
+        </div>
+
+
+        <button
+            class="btn btn-success"
+            onclick="verifyId()">
+
+            Verify & Save ✅
+
+        </button>
+
+
+        <button
+            class="btn btn-secondary"
+            style="margin-top:10px;"
+            onclick="closeIdModal()">
+
+            Cancel ❌
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     MESSAGE MODAL
+========================================================= -->
+
+<div
+    id="custom-modal"
+    class="modal-overlay hidden"
+    style="z-index:2000;">
+
+    <div class="modal-glass">
+
+
+        <div class="modal-icon">
+
+            ⚠️
+
+        </div>
+
+
+        <p id="modal-text">
+
+            संदेश यहाँ दिखेगा
+
+        </p>
+
+
+        <button
+            class="btn"
+            style="padding:12px;"
+            onclick="closeModal()">
+
+            ठीक है
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     OPTIONS MODAL
+========================================================= -->
+
+<div
+    id="options-modal"
+    class="modal-overlay hidden">
+
+
+    <div
+        class="modal-glass options-glass">
+
+
+        <h3
+            id="options-title"
+            style="
+                margin-bottom:20px;
+                color:#38bdf8;
+                font-size:1.2rem;
+                font-weight:500;
+            ">
+
+            चुनें
+
+        </h3>
+
+
+        <div
+            id="options-list"
+            class="options-list">
+
+        </div>
+
+
+        <button
+            class="btn btn-secondary"
+            style="padding:12px;"
+            onclick="closeOptionsModal()">
+
+            रद्द करें
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     SUBMIT CONFIRMATION MODAL
+========================================================= -->
+
+<div
+    id="submit-confirm-modal"
+    class="modal-overlay hidden"
+    style="z-index:2200;">
+
+
+    <div class="modal-glass">
+
+
+        <div class="confirm-icon">
+
+            ⚠️
+
+        </div>
+
+
+        <div class="confirm-title">
+
+            Quiz Submit करें?
+
+        </div>
+
+
+        <div
+            id="submit-confirm-info"
+            class="confirm-info">
+
+            आपने अभी तक कुछ प्रश्नों के उत्तर नहीं दिए हैं।
+
+        </div>
+
+
+        <div class="confirm-buttons">
+
+
+            <button
+                class="btn btn-secondary"
+                onclick="closeSubmitConfirmation()">
+
+                वापस जाएँ
+
+            </button>
+
+
+            <button
+                class="btn btn-success"
+                onclick="confirmSubmitQuiz()">
+
+                Submit ✓
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     LOADING
+========================================================= -->
+
+<div
+    id="loading-overlay"
+    class="modal-overlay hidden"
+    style="z-index:2500;">
+
+
+    <div
+        class="modal-glass"
+        style="
+            text-align:center;
+            padding:45px 30px;
+        ">
+
+
+        <div class="spinner"></div>
+
+
+        <p
+            style="
+                font-size:1.15rem;
+                margin-bottom:0;
+                font-weight:500;
+            ">
+
+            कृपया प्रतीक्षा करें,
+
+            <br>
+
+            <span
+                style="
+                    font-size:.9rem;
+                    font-weight:400;
+                    display:inline-block;
+                    margin-top:8px;
+                ">
+
+                सवाल सर्वर से लोड हो रहे हैं...
+
+            </span>
+
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     STUDENT DATABASE
+========================================================= -->
+
+
+
+
+<script src="script.js"></script>
+</body>
+</html>
