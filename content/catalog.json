@@ -1,7 +1,7 @@
 {
   "class": "12th",
   "board": "Bihar Board",
-  "curriculum_note": "NCERT-aligned starter chapter list; verify Hindi textbook edition used by your school.",
+  "curriculum_note": "Old NCERT for Physics & Chemistry, NCERT for Mathematics, Bharati Bhawan for Biology, and BSEB textbooks (Digant Part 2 & Rainbow Part 2) for Hindi & English.",
   "subjects": [
     {
       "name": "Physics",
@@ -10,6 +10,62 @@
         {
           "name": "विद्युत आवेश एवं क्षेत्र",
           "folder": "chapter-1"
+        },
+        {
+          "name": "स्थिरवैद्युत विभव तथा धारिता",
+          "folder": "chapter-2"
+        },
+        {
+          "name": "विद्युत धारा",
+          "folder": "chapter-3"
+        },
+        {
+          "name": "गतिमान आवेश और चुंबकत्व",
+          "folder": "chapter-4"
+        },
+        {
+          "name": "चुंबकत्व एवं द्रव्य",
+          "folder": "chapter-5"
+        },
+        {
+          "name": "वैद्युतचुंबकीय प्रेरण",
+          "folder": "chapter-6"
+        },
+        {
+          "name": "प्रत्यावर्ती धारा",
+          "folder": "chapter-7"
+        },
+        {
+          "name": "वैद्युतचुंबकीय तरंगें",
+          "folder": "chapter-8"
+        },
+        {
+          "name": "किरण प्रकाशिकी एवं प्रकाशिक यंत्र",
+          "folder": "chapter-9"
+        },
+        {
+          "name": "तरंग प्रकाशिकी",
+          "folder": "chapter-10"
+        },
+        {
+          "name": "विकिरण तथा द्रव्य की द्वैत प्रकृति",
+          "folder": "chapter-11"
+        },
+        {
+          "name": "परमाणु",
+          "folder": "chapter-12"
+        },
+        {
+          "name": "नाभिक",
+          "folder": "chapter-13"
+        },
+        {
+          "name": "अर्धचालक इलेक्ट्रॉनिकी - पदार्थ, युक्तियाँ तथा सरल परिपथ",
+          "folder": "chapter-14"
+        },
+        {
+          "name": "संचार व्यवस्था",
+          "folder": "chapter-15"
         }
       ]
     },
@@ -20,6 +76,66 @@
         {
           "name": "ठोस अवस्था",
           "folder": "chapter-1"
+        },
+        {
+          "name": "विलयन",
+          "folder": "chapter-2"
+        },
+        {
+          "name": "वैद्युतरसायन",
+          "folder": "chapter-3"
+        },
+        {
+          "name": "रासायनिक बलगतिकी",
+          "folder": "chapter-4"
+        },
+        {
+          "name": "पृष्ठ रसायन",
+          "folder": "chapter-5"
+        },
+        {
+          "name": "तत्वों के निष्कर्षण के सिद्धांत एवं प्रक्रम",
+          "folder": "chapter-6"
+        },
+        {
+          "name": "p-ब्लॉक के तत्व",
+          "folder": "chapter-7"
+        },
+        {
+          "name": "d एवं f-ब्लॉक के तत्व",
+          "folder": "chapter-8"
+        },
+        {
+          "name": "उपसहसंयोजन यौगिक",
+          "folder": "chapter-9"
+        },
+        {
+          "name": "हैलोऐल्केन तथा हैलोऐरीन",
+          "folder": "chapter-10"
+        },
+        {
+          "name": "अल्कोहल, फीनॉल एवं ईथर",
+          "folder": "chapter-11"
+        },
+        {
+          "name": "ऐल्डिहाइड, कीटोन एवं कार्बोक्सिलिक अम्ल",
+          "folder": "chapter-12"
+        },
+        {
+          "name": "ऐमीन",
+          "folder": "chapter-13"
+        },
+        {
+          "name": "जैव-अणु",
+          "folder": "chapter-14"
+        },
+        {
+          "name": "बहुलक",
+          "folder": "chapter-15"
+        },
+        {
+          "name": "दैनिक जीवन में रसायन",
+          "folder": "chapter-16"
         }
       ]
     },
@@ -28,8 +144,56 @@
       "folder": "mathematics",
       "chapters": [
         {
-          "name": " संबंध एवं फलन",
+          "name": "संबंध एवं फलन",
           "folder": "chapter-1"
+        },
+        {
+          "name": "प्रतिलोम त्रिकोणमितीय फलन",
+          "folder": "chapter-2"
+        },
+        {
+          "name": "आव्यूह",
+          "folder": "chapter-3"
+        },
+        {
+          "name": "सारणिक",
+          "folder": "chapter-4"
+        },
+        {
+          "name": "सांतत्य तथा अवकलनीयता",
+          "folder": "chapter-5"
+        },
+        {
+          "name": "अवकलज के अनुप्रयोग",
+          "folder": "chapter-6"
+        },
+        {
+          "name": "समाकलन",
+          "folder": "chapter-7"
+        },
+        {
+          "name": "समाकलनों के अनुप्रयोग",
+          "folder": "chapter-8"
+        },
+        {
+          "name": "अवकल समीकरण",
+          "folder": "chapter-9"
+        },
+        {
+          "name": "सदिश बीजगणित",
+          "folder": "chapter-10"
+        },
+        {
+          "name": "त्रि-विमीय ज्यामिति",
+          "folder": "chapter-11"
+        },
+        {
+          "name": "रैखिक प्रोग्रामन",
+          "folder": "chapter-12"
+        },
+        {
+          "name": "प्रायिकता",
+          "folder": "chapter-13"
         }
       ]
     },
@@ -40,6 +204,66 @@
         {
           "name": "जीवों में जनन",
           "folder": "chapter-1"
+        },
+        {
+          "name": "पुष्पी पादपों में लैंगिक जनन",
+          "folder": "chapter-2"
+        },
+        {
+          "name": "मानव जनन",
+          "folder": "chapter-3"
+        },
+        {
+          "name": "जनन स्वास्थ्य",
+          "folder": "chapter-4"
+        },
+        {
+          "name": "वंशागति तथा विविधता के सिद्धांत",
+          "folder": "chapter-5"
+        },
+        {
+          "name": "वंशागति का आण्विक आधार",
+          "folder": "chapter-6"
+        },
+        {
+          "name": "विकास",
+          "folder": "chapter-7"
+        },
+        {
+          "name": "मानव स्वास्थ्य एवं रोग",
+          "folder": "chapter-8"
+        },
+        {
+          "name": "खाद्य उत्पादन में वृद्धि की कार्यनीति",
+          "folder": "chapter-9"
+        },
+        {
+          "name": "मानव कल्याण में सूक्ष्मजीव",
+          "folder": "chapter-10"
+        },
+        {
+          "name": "जैव प्रौद्योगिकी – सिद्धांत एवं प्रक्रम",
+          "folder": "chapter-11"
+        },
+        {
+          "name": "जैव प्रौद्योगिकी एवं उसके उपयोग",
+          "folder": "chapter-12"
+        },
+        {
+          "name": "जीव और समष्टियाँ",
+          "folder": "chapter-13"
+        },
+        {
+          "name": "जैव विविधता एवं संरक्षण",
+          "folder": "chapter-14"
+        },
+        {
+          "name": "पारितंत्र",
+          "folder": "chapter-15"
+        },
+        {
+          "name": "पर्यावरणीय मुद्दे",
+          "folder": "chapter-16"
         }
       ]
     },
@@ -50,6 +274,114 @@
         {
           "name": "बातचीत",
           "folder": "chapter-1"
+        },
+        {
+          "name": "उसने कहा था",
+          "folder": "chapter-2"
+        },
+        {
+          "name": "संपूर्ण क्रांति",
+          "folder": "chapter-3"
+        },
+        {
+          "name": "अर्धनारीश्वर",
+          "folder": "chapter-4"
+        },
+        {
+          "name": "रोज",
+          "folder": "chapter-5"
+        },
+        {
+          "name": "एक लेख और एक पत्र",
+          "folder": "chapter-6"
+        },
+        {
+          "name": "ओ सदानीरा",
+          "folder": "chapter-7"
+        },
+        {
+          "name": "सिपाही की माँ",
+          "folder": "chapter-8"
+        },
+        {
+          "name": "प्रगति और समाज",
+          "folder": "chapter-9"
+        },
+        {
+          "name": "जूठन",
+          "folder": "chapter-10"
+        },
+        {
+          "name": "हँसते हुए मेरा अकेलापन",
+          "folder": "chapter-11"
+        },
+        {
+          "name": "तिरछ",
+          "folder": "chapter-12"
+        },
+        {
+          "name": "शिक्षा",
+          "folder": "chapter-13"
+        },
+        {
+          "name": "कड़बक",
+          "folder": "chapter-14"
+        },
+        {
+          "name": "सूरदास के पद",
+          "folder": "chapter-15"
+        },
+        {
+          "name": "तुलसीदास के पद",
+          "folder": "chapter-16"
+        },
+        {
+          "name": "छप्पय",
+          "folder": "chapter-17"
+        },
+        {
+          "name": "कवित्त",
+          "folder": "chapter-18"
+        },
+        {
+          "name": "पुत्र वियोग",
+          "folder": "chapter-19"
+        },
+        {
+          "name": "उषा",
+          "folder": "chapter-20"
+        },
+        {
+          "name": "जन-जन का चेहरा एक",
+          "folder": "chapter-21"
+        },
+        {
+          "name": "अधिनायक",
+          "folder": "chapter-22"
+        },
+        {
+          "name": "प्यारे नन्हे बेटे को",
+          "folder": "chapter-23"
+        },
+        {
+          "name": "हार-जीत",
+          "folder": "chapter-24"
+        },
+        {
+          "name": "गाँव का घर",
+          "folder": "chapter-25"
+        },
+        {
+          "name": "रस्सी का टुकड़ा",
+          "folder": "chapter-26"
+        },
+        {
+          "name": "क्लर्क की मौत",
+          "folder": "chapter-27"
+        },
+        {
+          "name": "पेशगी",
+          "folder": "chapter-28"
         }
       ]
     },
@@ -58,8 +390,88 @@
       "folder": "english",
       "chapters": [
         {
-          "name": " Indian civilization and culture",
+          "name": "Indian Civilization and Culture",
           "folder": "chapter-1"
+        },
+        {
+          "name": "Bharat is My Home",
+          "folder": "chapter-2"
+        },
+        {
+          "name": "A Pinch of Snuff",
+          "folder": "chapter-3"
+        },
+        {
+          "name": "I Have a Dream",
+          "folder": "chapter-4"
+        },
+        {
+          "name": "Ideas That Have Helped Mankind",
+          "folder": "chapter-5"
+        },
+        {
+          "name": "The Artist",
+          "folder": "chapter-6"
+        },
+        {
+          "name": "A Child is Born",
+          "folder": "chapter-7"
+        },
+        {
+          "name": "How Free is the Press",
+          "folder": "chapter-8"
+        },
+        {
+          "name": "The Earth",
+          "folder": "chapter-9"
+        },
+        {
+          "name": "India Through a Traveller's Eyes",
+          "folder": "chapter-10"
+        },
+        {
+          "name": "A Marriage Proposal",
+          "folder": "chapter-11"
+        },
+        {
+          "name": "Sweetest Love, I Do Not Goe",
+          "folder": "chapter-12"
+        },
+        {
+          "name": "Song of Myself",
+          "folder": "chapter-13"
+        },
+        {
+          "name": "Now the Leaves are Falling Fast",
+          "folder": "chapter-14"
+        },
+        {
+          "name": "Ode to Autumn",
+          "folder": "chapter-15"
+        },
+        {
+          "name": "An Epitaph",
+          "folder": "chapter-16"
+        },
+        {
+          "name": "The Soldier",
+          "folder": "chapter-17"
+        },
+        {
+          "name": "Macavity: The Mystery Cat",
+          "folder": "chapter-18"
+        },
+        {
+          "name": "Fire-Hymn",
+          "folder": "chapter-19"
+        },
+        {
+          "name": "Snake",
+          "folder": "chapter-20"
+        },
+        {
+          "name": "My Grandmother's House",
+          "folder": "chapter-21"
         }
       ]
     }
