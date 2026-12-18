@@ -149,7 +149,7 @@ function runHomeAction(action){
   else if(action==="module:quiz")openModule("quiz");
   else openPlaceholder(action);
 }
-function handleHomeAction(action){if(!verifiedStudent?.token){pendingAction=action;openDrawer();nameFeedback.textContent="आगे बढ़ने के लिए पहले Student ID Verify करें।";return;}runHomeAction(action);}
+function handleHomeAction(action){if(!verifiedStudent?.token){pendingAction=action;openDrawer();nameFeedback.textContent="आगे बढ़ने के लिए पहले अपनी ID Verify करें।";return;}runHomeAction(action);}
 
 
 function makeSubjectTile(subject){
