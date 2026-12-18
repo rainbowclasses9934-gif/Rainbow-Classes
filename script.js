@@ -1,0 +1,504 @@
+const homeBrand=document.getElementById("drawer-open");
+const brandLabel=document.getElementById("brand-label");
+const innerNav=document.getElementById("inner-nav");
+const innerTitle=document.getElementById("inner-title");
+const headerBack=document.getElementById("header-back");
+const notificationButton=document.getElementById("notification-button");
+const bottomDock=document.getElementById("home-bottom-dock");
+const views={
+  home:document.getElementById("home-view"),
+  subjects:document.getElementById("subject-view"),
+  chapters:document.getElementById("chapter-view"),
+  resources:document.getElementById("resource-view")
+};
+const subjectGrid=document.getElementById("subject-grid");
+const chapterList=document.getElementById("chapter-list");
+const resourceList=document.getElementById("resource-list");
+const drawer=document.getElementById("side-drawer");
+const scrim=document.getElementById("drawer-scrim");
+const nameInput=document.getElementById("student-name");
+const nameForm=document.getElementById("name-form");
+const nameFeedback=document.getElementById("name-feedback");
+const bannerTrack=document.getElementById("banner-track");
+const API_BASE="https://rainbow-classes-api.rainbowclasses9934.workers.dev";
+const continueButton=document.getElementById("student-continue");
+const drawerHeading=document.getElementById("drawer-heading");
+const adminMenu=document.getElementById("admin-menu");
+const adminPanel=document.getElementById("admin-panel");
+const adminScrim=document.getElementById("admin-scrim");
+let verifiedStudent=null, pendingAction=null, adminToken="";
+let catalogCache=null;
+let routeStack=[];
+let currentSubject=null;
+let currentChapter=null;
+let drawerOpen=false;
+let bannerImages=[];
+let bannerIndex=0;
+let bannerTimer=null;
+let bannerPaused=false;
+let bannerPointerStart=null;
+
+const STUDENT_SESSION_KEY="rainbowStudentSession";
+const STUDENT_VERIFY_INTERVAL=24*60*60*1000;
+let studentRefreshInFlight=null;
+let verificationExpiryTimer=null;
+
+const verificationLock=document.getElementById("verification-lock");
+const verificationStatus=document.getElementById("verification-status");
+const verificationRetry=document.getElementById("verification-retry");
+
+function readStudentSession(){
+  try{return JSON.parse(localStorage.getItem(STUDENT_SESSION_KEY)||"null");}
+  catch(_){return null;}
+}
+
+function showVerificationLock(message){
+  if(!verificationLock)return;
+  verificationStatus.textContent=message||"इंटरनेट कनेक्शन की प्रतीक्षा की जा रही है…";
+  verificationLock.hidden=false;
+  document.body.classList.add("verification-is-locked");
+  if(verificationRetry){
+    verificationRetry.textContent=verifiedStudent?.token
+      ?"Retry Verification"
+      :"Open ID Verification";
+  }
+}
+
+function hideVerificationLock(){
+  if(!verificationLock)return;
+  verificationLock.hidden=true;
+  document.body.classList.remove("verification-is-locked");
+}
+
+function scheduleVerificationExpiry(){
+  if(verificationExpiryTimer)clearTimeout(verificationExpiryTimer);
+  if(!verifiedStudent?.verifiedAt)return;
+  const remaining=Math.max(0,Number(verifiedStudent.verifiedAt)+STUDENT_VERIFY_INTERVAL-Date.now());
+  verificationExpiryTimer=window.setTimeout(()=>{
+    if(!studentVerificationExpired())return;
+    if(navigator.onLine)refreshStudentVerification();
+    else showVerificationLock("आपकी 24-hour ID verification अवधि पूरी हो गई है। कृपया इंटरनेट चालू करें।");
+  },Math.min(remaining,2147483647));
+}
+
+function saveStudentSession(data){
+  verifiedStudent={...data,verifiedAt:Number(data.verifiedAt)||Date.now()};
+  try{localStorage.setItem(STUDENT_SESSION_KEY,JSON.stringify(verifiedStudent));}catch(_){}
+  setBrandName(verifiedStudent.name||"");
+  scheduleVerificationExpiry();
+}
+
+function clearStudentSession(){
+  verifiedStudent=null;
+  if(verificationExpiryTimer)clearTimeout(verificationExpiryTimer);
+  verificationExpiryTimer=null;
+  try{localStorage.removeItem(STUDENT_SESSION_KEY);}catch(_){}
+  setBrandName("");
+}
+
+function setBrandName(name){
+  brandLabel.textContent=name?`Hi, ${name}`:"RAINBOW CLASSES";
+  drawerHeading.textContent=name?`Hi, ${name}`:"Rainbow Classes";
+}
+setBrandName("");
+
+async function api(path, options={}){
+  const headers={"Content-Type":"application/json",...(options.headers||{})};
+  if(options.token)headers.Authorization=`Bearer ${options.token}`;
+  const response=await fetch(API_BASE+path,{
+    ...options,
+    headers,
+    cache:"no-store",
+    body:options.data?JSON.stringify(options.data):options.body
+  });
+  let data={};
+  try{data=await response.json();}catch(_){}
+  if(!response.ok){
+    const error=new Error(data.message||`Request failed (${response.status})`);
+    error.status=response.status;
+    throw error;
+  }
+  return data;
+}
+
+function studentVerificationExpired(session=verifiedStudent){
+  return !session?.verifiedAt||Date.now()-Number(session.verifiedAt)>=STUDENT_VERIFY_INTERVAL;
+}
+
+async function refreshStudentVerification(force=false){
+  if(!verifiedStudent?.token)return false;
+  if(!force&&!studentVerificationExpired())return true;
+
+  // Do not accept an expired local session when the device is offline.
+  if(!navigator.onLine){
+    showVerificationLock("24 घंटे पूरे हो चुके हैं। आपकी ID दोबारा जाँचने के लिए इंटरनेट कनेक्शन आवश्यक है।");
+    return false;
+  }
+
+  if(studentRefreshInFlight)return studentRefreshInFlight;
+
+  const sessionBeingChecked=verifiedStudent;
+  // Keep the normal UI visible while online verification runs in the background.
+  if(verificationRetry)verificationRetry.disabled=true;
+
+  studentRefreshInFlight=(async()=>{
+    try{
+      const result=await api("/api/student/session",{
+        headers:{Authorization:`Bearer ${sessionBeingChecked.token}`}
+      });
+
+      if(verifiedStudent?.token!==sessionBeingChecked.token)return false;
+
+      saveStudentSession({
+        ...sessionBeingChecked,
+        name:result.name,
+        studentId:result.studentId,
+        verifiedAt:Date.now()
+      });
+
+      hideVerificationLock();
+
+      if(drawerOpen){
+        nameForm.hidden=true;
+        continueButton.hidden=false;
+      }
+      return true;
+
+    }catch(error){
+      if(verifiedStudent?.token!==sessionBeingChecked.token)return false;
+
+      if([401,403,404].includes(error.status)){
+        clearStudentSession();
+        showVerificationLock("यह Student ID अब मान्य नहीं है। कृपया Admin से संपर्क करें या दूसरी वैध ID Verify करें।");
+      }else{
+        showVerificationLock(
+          navigator.onLine
+            ?"Verification पूरी नहीं हो सकी। कृपया कनेक्शन जाँचकर Retry Verification दबाएँ।"
+            :"इंटरनेट कनेक्शन उपलब्ध नहीं है। कृपया इंटरनेट चालू करें।"
+        );
+      }
+      return false;
+
+    }finally{
+      studentRefreshInFlight=null;
+      if(verificationRetry)verificationRetry.disabled=false;
+    }
+  })();
+
+  return studentRefreshInFlight;
+}
+
+function restoreStudentSession(){
+  const saved=readStudentSession();
+  if(!saved?.token)return;
+
+  verifiedStudent={...saved,verifiedAt:Number(saved.verifiedAt)||0};
+  setBrandName(verifiedStudent.name||"");
+  scheduleVerificationExpiry();
+
+  if(studentVerificationExpired()){
+    if(navigator.onLine){
+      // Online: verify in the background; lock only while verification is pending.
+      refreshStudentVerification();
+    }else{
+      // Offline: show a clean full-screen lock instead of exposing the Home Screen.
+      showVerificationLock("आपकी 24-hour ID verification अवधि पूरी हो गई है। ऐप जारी रखने के लिए इंटरनेट चालू करें।");
+    }
+  }
+}
+
+restoreStudentSession();
+
+notificationButton.hidden=!views.home.classList.contains("active");
+bottomDock.hidden=!views.home.classList.contains("active");
+
+window.addEventListener("online",()=>{
+  if(verifiedStudent?.token&&studentVerificationExpired())refreshStudentVerification();
+});
+
+window.addEventListener("offline",()=>{
+  if(verifiedStudent?.token&&studentVerificationExpired()){
+    showVerificationLock("इंटरनेट कनेक्शन बंद है। अपनी ID Verify करने के लिए कृपया इंटरनेट चालू करें।");
+  }
+});
+
+window.addEventListener("focus",()=>{
+  if(verifiedStudent?.token&&studentVerificationExpired()){
+    if(navigator.onLine)refreshStudentVerification();
+    else showVerificationLock("आपकी 24-hour ID verification अवधि पूरी हो गई है। कृपया इंटरनेट चालू करें।");
+  }
+});
+
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&verifiedStudent?.token&&studentVerificationExpired()){
+    if(navigator.onLine)refreshStudentVerification();
+    else showVerificationLock("आपकी 24-hour ID verification अवधि पूरी हो गई है। कृपया इंटरनेट चालू करें।");
+  }
+});
+
+if(verificationRetry){
+  verificationRetry.addEventListener("click",()=>{
+    if(!verifiedStudent?.token){
+      hideVerificationLock();
+      openDrawer();
+      nameFeedback.textContent="कृपया अपनी वैध Student ID Verify करें।";
+      return;
+    }
+    if(!navigator.onLine){
+      showVerificationLock("इंटरनेट अभी बंद है। कृपया मोबाइल के Quick Settings से इंटरनेट चालू करें।");
+      return;
+    }
+    refreshStudentVerification(true);
+  });
+}
+
+async function loadCatalog(){
+  if(catalogCache)return catalogCache;
+  const response=await fetch("content/catalog.json",{cache:"no-store"});
+  if(!response.ok)throw new Error("catalog.json load नहीं हो पाया");
+  catalogCache=await response.json();
+  return catalogCache;
+}
+function showView(view,title,remember=true){
+  if(remember&&routeStack.length===0)routeStack.push({view:"home",title:""});
+  Object.entries(views).forEach(([key,node])=>node.classList.toggle("active",key===view));
+  homeBrand.hidden=view!=="home";
+  innerNav.hidden=view==="home";
+  notificationButton.hidden=view!=="home";
+  bottomDock.hidden=view!=="home";
+  if(view!=="home")innerTitle.textContent=title||"";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function navigate(view,title){
+  const active=Object.keys(views).find(key=>views[key].classList.contains("active"))||"home";
+  const activeTitle=active==="home"?"":innerTitle.textContent;
+  routeStack.push({view:active,title:activeTitle});
+  try{history.pushState({rainbowClassesView:view},"","#"+view+"-"+routeStack.length);}catch(_){}
+  showView(view,title,false);
+}
+function goBack(){
+  const previous=routeStack.pop();
+  if(!previous){showView("home","",false);return;}
+  showView(previous.view,previous.title,false);
+}
+function openDrawer(){
+  if(drawerOpen)return;
+  drawerOpen=true;
+  nameInput.value=verifiedStudent?.studentId||"";
+  nameFeedback.textContent="";
+  nameForm.hidden=!!verifiedStudent;
+  continueButton.hidden=!verifiedStudent;
+  drawer.classList.add("open");
+  scrim.classList.add("open");
+  drawer.setAttribute("aria-hidden","false");
+  try{history.pushState({rainbowClassesDrawer:true},"","#student-name");}catch(_){}
+}
+function closeDrawer(){
+  drawerOpen=false;
+  drawer.classList.remove("open");
+  scrim.classList.remove("open");
+  drawer.setAttribute("aria-hidden","true");
+}
+function requestCloseDrawer(){
+  if(!drawerOpen)return;
+  if(history.state&&history.state.rainbowClassesDrawer){history.back();}
+  else closeDrawer();
+}
+homeBrand.addEventListener("click",openDrawer);
+scrim.addEventListener("click",requestCloseDrawer);
+headerBack.addEventListener("click",()=>{if(routeStack.length)history.back();else goBack();});
+nameForm.addEventListener("submit",async event=>{
+  event.preventDefault(); const studentId=nameInput.value.trim(); if(!studentId){nameFeedback.textContent="कृपया Student ID दर्ज करें।";return;}
+  const submit=nameForm.querySelector('button[type="submit"]');submit.disabled=true;nameFeedback.textContent="ID जाँची जा रही है...";
+  try{const result=await api("/api/student/verify",{method:"POST",data:{studentId}});saveStudentSession({token:result.token,name:result.name,studentId:result.studentId,verifiedAt:Date.now()});hideVerificationLock();setBrandName(result.name);nameForm.hidden=true;continueButton.hidden=false;nameFeedback.textContent=`सफलतापूर्वक सत्यापित: ${result.name}`;}
+  catch(error){nameFeedback.textContent=error.message;}
+  finally{submit.disabled=false;}
+});
+continueButton.addEventListener("click",()=>{closeDrawer();const action=pendingAction;pendingAction=null;if(action)runHomeAction(action);});
+function runHomeAction(action){
+  if(action==="subjects")openSubjects();
+  else if(action==="module:dpp")openModule("dpp");
+  else if(action==="module:community")openModule("community");
+  else if(action==="module:quiz")openModule("quiz");
+  else openPlaceholder(action);
+}
+function handleHomeAction(action){if(!verifiedStudent?.token){pendingAction=action;openDrawer();nameFeedback.textContent="आगे बढ़ने के लिए पहले अपनी ID Verify करें।";return;}runHomeAction(action);}
+
+
+function makeSubjectTile(subject){
+  const button=document.createElement("button");
+  button.className="home-tile";button.type="button";
+  const img=document.createElement("img");img.src=`icons/${subject.folder}.png`;img.alt="";
+  img.onerror=()=>img.hidden=true;
+  const label=document.createElement("span");label.textContent=subject.name.toUpperCase();
+  button.append(img,label);
+  button.addEventListener("click",()=>openChapters(subject));
+  subjectGrid.appendChild(button);
+}
+async function openSubjects(){
+  try{
+    const data=await loadCatalog();
+    subjectGrid.innerHTML="";
+    (data.subjects||[]).forEach(makeSubjectTile);
+    navigate("subjects","SUBJECT");
+  }catch(error){alert(error.message);}
+}
+function openChapters(subject){
+  currentSubject=subject;
+  chapterList.innerHTML="";
+  (subject.chapters||[]).forEach(chapter=>{
+    const button=document.createElement("button");
+    button.className="chapter-tile";button.type="button";button.textContent=chapter.name;
+    button.addEventListener("click",()=>openResources(subject,chapter));
+    chapterList.appendChild(button);
+  });
+  navigate("chapters",subject.name.toUpperCase());
+}
+async function openResources(subject,chapter){
+  currentSubject=subject;currentChapter=chapter;
+  resourceList.innerHTML="";
+  try{
+    const response=await fetch(`content/${subject.folder}/${chapter.folder}/resources.json`,{cache:"no-store"});
+    if(!response.ok)throw new Error("resources.json नहीं मिला");
+    const data=await response.json();
+    const buttons=data.buttons||[];
+    if(!buttons.length){
+      const note=document.createElement("p");note.className="empty-note";note.textContent="अभी कोई resource नहीं जोड़ा गया है।";resourceList.appendChild(note);
+    }
+    buttons.forEach(item=>{
+      const button=document.createElement("button");
+      button.className="chapter-tile";button.type="button";button.textContent=item.name;
+      const enabled=item.enabled===true&&!!item.url;
+      button.disabled=!enabled;
+      if(!enabled){button.style.opacity=".55";button.title="इस बटन का URL बाद में जोड़ें";}
+      else button.addEventListener("click",()=>window.location.href=item.url);
+      resourceList.appendChild(button);
+    });
+    navigate("resources",chapter.name);
+  }catch(error){
+    const note=document.createElement("p");note.className="empty-note";note.textContent=error.message;resourceList.appendChild(note);
+    navigate("resources",chapter.name);
+  }
+}
+function openPlaceholder(action){
+  const titles={homework:"DPP HOMEWORK",test:"TEST","test-result":"TEST RESULT",yt:"YT CLASSES",more:"MORE"};
+  const title=titles[action]||action.toUpperCase();
+  resourceList.innerHTML="";
+  const note=document.createElement("p");note.className="empty-note";
+  const itemName=action==="homework"?"homework":action==="test-result"?"test result":title.toLowerCase();
+  note.textContent=`No ${itemName} available currently.`;
+  resourceList.appendChild(note);
+  navigate("resources",title);
+}
+function openModule(name){
+  const paths={dpp:"modules/dpp/index.html",community:"modules/community/index.html",quiz:"modules/quiz/index.html"};
+  window.location.href=paths[name];
+}
+document.getElementById("home-grid").addEventListener("click",event=>{
+  const tile=event.target.closest("[data-action]");if(!tile)return;
+  const action=tile.dataset.action;
+  handleHomeAction(action);
+});
+window.addEventListener("popstate",()=>{
+  if(drawerOpen){closeDrawer();return;}
+  if(routeStack.length)goBack();
+  else showView("home","",false);
+});
+
+/* Banner files are discovered in numeric order: icons/banner1.jpg, banner2.jpg, ... */
+function loadBannerAt(number){
+  const tryExtension=extension=>new Promise(resolve=>{
+    const image=new Image();
+    image.onload=()=>resolve({number,src:image.src});
+    image.onerror=()=>resolve(null);
+    image.src=`icons/banner${number}.${extension}`;
+  });
+  return tryExtension("jpg").then(result=>result||tryExtension("jpeg"));
+}
+async function initializeBanners(){
+  const found=[];
+  for(let number=1;number<=30;number++){
+    const item=await loadBannerAt(number);
+    if(!item)break;
+    found.push(item);
+  }
+  bannerImages=found;
+  if(!bannerImages.length)return;
+  bannerTrack.innerHTML="";
+  bannerImages.forEach(item=>{
+    const slide=document.createElement("div");slide.className="banner-slide";
+    const image=document.createElement("img");image.src=item.src;image.alt=`Banner ${item.number}`;image.draggable=false;
+    slide.appendChild(image);bannerTrack.appendChild(slide);
+  });
+  setBannerPosition();
+  startBannerTimer();
+}
+function setBannerPosition(){bannerTrack.style.transform=`translateX(-${bannerIndex*100}%)`;}
+function stopBannerTimer(){if(bannerTimer){clearInterval(bannerTimer);bannerTimer=null;}}
+function startBannerTimer(){
+  stopBannerTimer();
+  if(bannerImages.length<2||bannerPaused)return;
+  bannerTimer=setInterval(()=>{
+    if(bannerPaused)return;
+    bannerIndex=(bannerIndex+1)%bannerImages.length;
+    setBannerPosition();
+  },3000);
+}
+function pauseBanner(){bannerPaused=true;stopBannerTimer();}
+function resumeBanner(){bannerPaused=false;startBannerTimer();}
+bannerTrack.addEventListener("pointerdown",event=>{
+  pauseBanner();bannerPointerStart={x:event.clientX,y:event.clientY};
+});
+bannerTrack.addEventListener("pointerup",event=>{
+  if(!bannerPointerStart){resumeBanner();return;}
+  const dx=event.clientX-bannerPointerStart.x;
+  const dy=event.clientY-bannerPointerStart.y;
+  if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)&&bannerImages.length>1){
+    bannerIndex=(bannerIndex+(dx<0?1:-1)+bannerImages.length)%bannerImages.length;
+    setBannerPosition();
+  }
+  bannerPointerStart=null;
+  resumeBanner();
+});
+bannerTrack.addEventListener("pointercancel",()=>{bannerPointerStart=null;resumeBanner();});
+bannerTrack.addEventListener("pointerleave",()=>{if(bannerPointerStart){bannerPointerStart=null;resumeBanner();}});
+bannerTrack.addEventListener("contextmenu",event=>event.preventDefault());
+function addTapFeedback(element){
+  if(!element)return;
+  element.classList.remove("tap-feedback");
+  void element.offsetWidth;
+  element.classList.add("tap-feedback");
+  window.setTimeout(()=>element.classList.remove("tap-feedback"),240);
+}
+notificationButton.addEventListener("click",()=>addTapFeedback(notificationButton));
+function returnToHome(){
+  routeStack=[];
+  showView("home","",false);
+  window.scrollTo({top:0,behavior:"smooth"});
+  try{history.replaceState({rainbowClassesView:"home"},"",location.pathname+location.search);}catch(_){}
+  const homeDockButton=document.getElementById("dock-home");
+  document.querySelectorAll(".dock-item").forEach(button=>button.classList.toggle("active",button===homeDockButton));
+  homeDockButton.setAttribute("aria-current","page");
+  ["dock-progress","dock-downloads","dock-profile"].forEach(id=>document.getElementById(id).removeAttribute("aria-current"));
+}
+document.getElementById("dock-home").addEventListener("click",returnToHome);
+["dock-progress","dock-downloads","dock-profile"].forEach(id=>{
+  document.getElementById(id).addEventListener("click",event=>addTapFeedback(event.currentTarget));
+});
+document.getElementById("header-more").addEventListener("click",event=>{
+  event.stopPropagation();adminMenu.hidden=!adminMenu.hidden;
+});
+document.addEventListener("click",event=>{if(!adminMenu.contains(event.target)&&event.target!==document.getElementById("header-more"))adminMenu.hidden=true;});
+document.getElementById("admin-menu-login").addEventListener("click",()=>{adminMenu.hidden=true;showAdminLogin();});
+function showAdminLogin(){adminPanel.hidden=false;adminScrim.hidden=false;adminPanel.innerHTML=`<div class="admin-head"><strong>Admin Login</strong><button type="button" id="admin-close">×</button></div><form id="admin-login-form" class="admin-form"><label>Enter Admin ID</label><input id="admin-id-input" type="password" autocomplete="off" required><button class="name-save">Login</button><p id="admin-message" role="status"></p></form>`;document.getElementById("admin-close").onclick=closeAdmin;adminScrim.onclick=closeAdmin;document.getElementById("admin-login-form").onsubmit=async e=>{e.preventDefault();const msg=document.getElementById("admin-message");try{const r=await api("/api/admin/login",{method:"POST",data:{adminId:document.getElementById("admin-id-input").value}});adminToken=r.token;await loadAdminStudents();}catch(err){msg.textContent=err.message;}};}
+function closeAdmin(){adminPanel.hidden=true;adminScrim.hidden=true;adminToken="";}
+async function loadAdminStudents(){const r=await api("/api/admin/students",{token:adminToken});renderAdminStudents(r.students||[]);}
+function renderAdminStudents(students){adminPanel.innerHTML=`<div class="admin-head"><strong>Student Management (${students.length})</strong><button type="button" id="admin-close">×</button></div><form id="student-add-form" class="admin-form"><label>Student Name</label><input id="new-student-name" required maxlength="100"><label>Student ID</label><input id="new-student-id" required maxlength="80"><button class="name-save">Add Student</button><p id="admin-message" role="status"></p></form><div class="student-list">${students.map(s=>`<div class="student-row" data-row="${s.id}"><div><b>${escapeHtml(s.name)}</b><small>ID: ${escapeHtml(s.student_id)}</small></div><div class="student-actions"><button data-edit="${s.id}">Edit</button><button data-delete="${s.id}" class="delete-btn">Delete</button></div></div>`).join("")||'<p>No students added yet.</p>'}</div>`;
+ document.getElementById("admin-close").onclick=closeAdmin;
+ document.getElementById("student-add-form").onsubmit=async e=>{e.preventDefault();const msg=document.getElementById("admin-message");try{await api("/api/admin/students",{method:"POST",token:adminToken,data:{name:document.getElementById("new-student-name").value,studentId:document.getElementById("new-student-id").value}});await loadAdminStudents();}catch(err){msg.textContent=err.message;}};
+ adminPanel.querySelectorAll("[data-edit]").forEach(btn=>btn.onclick=async()=>{const row=students.find(x=>x.id===Number(btn.dataset.edit));const name=prompt("Student Name",row.name);if(name===null)return;const id=prompt("Student ID",row.student_id);if(id===null)return;try{await api(`/api/admin/students/${row.id}`,{method:"PUT",token:adminToken,data:{name,studentId:id}});await loadAdminStudents();}catch(err){alert(err.message);}});
+ adminPanel.querySelectorAll("[data-delete]").forEach(btn=>btn.onclick=async()=>{const row=students.find(x=>x.id===Number(btn.dataset.delete));if(!confirm(`${row.name} (${row.student_id}) को डिलीट करें?`))return;try{await api(`/api/admin/students/${row.id}`,{method:"DELETE",token:adminToken});await loadAdminStudents();}catch(err){alert(err.message);}});
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+initializeBanners();
