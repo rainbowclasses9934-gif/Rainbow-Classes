@@ -2,13 +2,13 @@
   "buttons": [
     {
       "name": "DPP PDF",
-      "url": "https://drive.google.com/file/d/1rcBjtv6cD8OJNo50-ax_SNU-n59Rlsky/view?usp=drivesdk",
+      "url": "blank",
       "enabled": false
     },
     {
       "name": "Notes PDF",
-      "url": "https://drive.google.com/file/d/1Ak5E0iwQDYKqJbMOUch1idR26fu2fbb_/view?usp=drivesdk",
-      "enabled": true
+      "url": "blank",
+      "enabled": false
     }
   ]
 }
