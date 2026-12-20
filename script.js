@@ -209,7 +209,7 @@ function restoreStudentSession(){
 
 restoreStudentSession();
 
-notificationButton.hidden=!views.home.classList.contains("active");
+notificationButton.hidden=false;
 bottomDock.hidden=!views.home.classList.contains("active");
 
 window.addEventListener("online",()=>{
@@ -264,7 +264,7 @@ function showView(view,title,remember=true){
   Object.entries(views).forEach(([key,node])=>node.classList.toggle("active",key===view));
   homeBrand.hidden=view!=="home";
   innerNav.hidden=view==="home";
-  notificationButton.hidden=view!=="home";
+  notificationButton.hidden=false;
   bottomDock.hidden=view!=="home";
   if(view!=="home")innerTitle.textContent=title||"";
   window.scrollTo({top:0,behavior:"smooth"});
@@ -470,7 +470,182 @@ function addTapFeedback(element){
   element.classList.add("tap-feedback");
   window.setTimeout(()=>element.classList.remove("tap-feedback"),240);
 }
-notificationButton.addEventListener("click",()=>addTapFeedback(notificationButton));
+/* ==========================================
+   RAINBOW CLASSES — ONESIGNAL PUSH (v16+)
+   Home-only auto prompt + header bell trigger
+   ========================================== */
+(function initializeOneSignalPushControls(){
+  "use strict";
+
+  const AUTO_PROMPT_LS_KEY="rcOneSignalAutoPromptAt";
+  const AUTO_PROMPT_SS_KEY="rcOneSignalAutoPromptSession";
+  const AUTO_PROMPT_COOLDOWN=7*24*60*60*1000;
+  let toastNode=null;
+  let toastTimer=null;
+  let promptInFlight=false;
+
+  function showNotifyToast(message){
+    if(!message)return;
+    if(!toastNode){
+      toastNode=document.createElement("div");
+      toastNode.className="rc-notify-toast";
+      toastNode.setAttribute("role","status");
+      toastNode.setAttribute("aria-live","polite");
+      document.body.appendChild(toastNode);
+    }
+    toastNode.textContent=message;
+    toastNode.classList.add("show");
+    if(toastTimer)clearTimeout(toastTimer);
+    toastTimer=window.setTimeout(()=>{
+      if(toastNode)toastNode.classList.remove("show");
+    },3200);
+  }
+
+  function safeLsGet(key){try{return localStorage.getItem(key);}catch(_){return null;}}
+  function safeLsSet(key,val){try{localStorage.setItem(key,val);}catch(_){}}
+  function safeSsGet(key){try{return sessionStorage.getItem(key);}catch(_){return null;}}
+  function safeSsSet(key,val){try{sessionStorage.setItem(key,val);}catch(_){}}
+
+  function isMainHomeScreen(){
+    const path=(window.location.pathname||"/").toLowerCase();
+    const isRootPath=path==="/"||path==="/index.html"||(path.endsWith("/index.html")&&!path.includes("/modules/"));
+    const hash=window.location.hash||"";
+    const isRootHash=!hash||hash==="#"||hash==="#home";
+    const isHomeActive=!!(views.home&&views.home.classList.contains("active"));
+    return isRootPath&&isRootHash&&isHomeActive;
+  }
+
+  function getBrowserPermission(){
+    try{
+      if(typeof Notification==="undefined")return "unsupported";
+      return Notification.permission||"default";
+    }catch(_){
+      return "unsupported";
+    }
+  }
+
+  function triggerOneSignalPrompt(isManual){
+    if(promptInFlight)return;
+    if(!isManual&&!isMainHomeScreen())return;
+
+    const browserPerm=getBrowserPermission();
+    if(browserPerm==="unsupported"){
+      if(isManual)showNotifyToast("यह ब्राउज़र Push Notifications सपोर्ट नहीं करता।");
+      return;
+    }
+
+    if(browserPerm==="denied"){
+      if(isManual)showNotifyToast("Notifications ब्लॉक हैं। कृपया ब्राउज़र सेटिंग्स से अनुमति दें।");
+      return;
+    }
+
+    window.OneSignalDeferred=window.OneSignalDeferred||[];
+    if(!isManual){
+      safeSsSet(AUTO_PROMPT_SS_KEY,"1");
+      safeLsSet(AUTO_PROMPT_LS_KEY,String(Date.now()));
+    }else{
+      promptInFlight=true;
+    }
+
+    let sdkResponded=false;
+    const safetyTimer=window.setTimeout(()=>{
+      if(!sdkResponded){
+        promptInFlight=false;
+        if(isManual)showNotifyToast("Notification सेवा अभी लोड नहीं हुई। कृपया दोबारा प्रयास करें।");
+      }
+    },7000);
+
+    window.OneSignalDeferred.push(async function(OneSignal){
+      sdkResponded=true;
+      clearTimeout(safetyTimer);
+      try{
+        if(!OneSignal||!OneSignal.Notifications){
+          if(isManual)showNotifyToast("Notifications अभी उपलब्ध नहीं हैं।");
+          return;
+        }
+
+        const permGranted=OneSignal.Notifications.permission===true||getBrowserPermission()==="granted";
+        const isOptedIn=!!(OneSignal.User&&OneSignal.User.PushSubscription&&OneSignal.User.PushSubscription.optedIn);
+
+        if(permGranted&&isOptedIn){
+          if(isManual)showNotifyToast("Notifications पहले से चालू हैं।");
+          return;
+        }
+
+        if(getBrowserPermission()==="denied"){
+          if(isManual)showNotifyToast("Notifications ब्लॉक हैं। कृपया ब्राउज़र सेटिंग्स से अनुमति दें।");
+          return;
+        }
+
+        if(isManual){
+          if(typeof OneSignal.Notifications.requestPermission==="function"){
+            try{
+              await OneSignal.Notifications.requestPermission();
+            }catch(_){
+              if(OneSignal.Slidedown&&typeof OneSignal.Slidedown.promptPush==="function"){
+                await OneSignal.Slidedown.promptPush({force:true});
+              }
+            }
+          }else if(OneSignal.Slidedown&&typeof OneSignal.Slidedown.promptPush==="function"){
+            await OneSignal.Slidedown.promptPush({force:true});
+          }
+
+          if(OneSignal.Notifications.permission===true||getBrowserPermission()==="granted"){
+            showNotifyToast("Notifications चालू हो गए हैं!");
+          }else if(getBrowserPermission()==="denied"){
+            showNotifyToast("Notifications ब्लॉक हैं। कृपया ब्राउज़र सेटिंग्स से अनुमति दें।");
+          }
+        }else{
+          // Home-only soft auto prompt
+          if(!isMainHomeScreen())return;
+          if(OneSignal.Slidedown&&typeof OneSignal.Slidedown.promptPush==="function"){
+            await OneSignal.Slidedown.promptPush();
+          }else if(typeof OneSignal.Notifications.requestPermission==="function"){
+            await OneSignal.Notifications.requestPermission();
+          }
+        }
+      }catch(err){
+        console.warn("OneSignal notification prompt error:",err);
+        if(isManual)showNotifyToast("Notification अनुमति अभी नहीं मिल सकी।");
+      }finally{
+        if(isManual)promptInFlight=false;
+      }
+    });
+  }
+
+  function scheduleHomeAutoPrompt(){
+    if(!isMainHomeScreen())return;
+    if(safeSsGet(AUTO_PROMPT_SS_KEY)==="1")return;
+    const lastPromptAt=Number(safeLsGet(AUTO_PROMPT_LS_KEY)||0);
+    if(lastPromptAt&&Date.now()-lastPromptAt<AUTO_PROMPT_COOLDOWN)return;
+
+    const browserPerm=getBrowserPermission();
+    if(browserPerm==="granted"||browserPerm==="denied"||browserPerm==="unsupported")return;
+
+    // Avoid overlapping with verification lock, open drawer, or visible PWA install popup.
+    const pwaOverlay=document.getElementById("rc-pwa-overlay");
+    if(document.body.classList.contains("verification-is-locked")||
+       drawerOpen||
+       (pwaOverlay&&!pwaOverlay.hidden)){
+      return;
+    }
+
+    triggerOneSignalPrompt(false);
+  }
+
+  if(notificationButton){
+    notificationButton.addEventListener("click",event=>{
+      event.stopPropagation();
+      triggerOneSignalPrompt(true);
+    });
+  }
+
+  if(document.readyState==="complete"){
+    window.setTimeout(scheduleHomeAutoPrompt,2200);
+  }else{
+    window.addEventListener("load",()=>window.setTimeout(scheduleHomeAutoPrompt,2200),{once:true});
+  }
+})();
 function returnToHome(){
   routeStack=[];
   showView("home","",false);

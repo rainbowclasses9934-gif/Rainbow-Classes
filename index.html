@@ -7,6 +7,19 @@
   <link rel="manifest" href="/manifest.json">
   <title>Rainbow Classes</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      try {
+        await OneSignal.init({
+          appId: "1f8e49fb-4852-437a-956b-6500952c57e7",
+        });
+      } catch (err) {
+        console.warn("OneSignal init skipped or failed:", err);
+      }
+    });
+  </script>
 </head>
 <body>
   <header class="topbar" id="app-header">
