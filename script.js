@@ -209,6 +209,98 @@ function restoreStudentSession(){
 
 restoreStudentSession();
 
+/* ==========================================
+   FIREBASE CLOUD MESSAGING (FCM WEB PUSH)
+   Part 1: Student FCM Token Sync
+   ========================================== */
+const WORKER_BASE=API_BASE.replace(/\/+$/,"");
+const VAPID_KEY="BBC-q-aXVH93ERMwmWntagpx-wGLB5xT5lZ4yHpoRKCGXywhwOhepL_ZJ8pNtCUDzfQO_Q4weV6KbQ_ESP0zb4g";
+const FIREBASE_WEB_CONFIG={
+  apiKey:"AIzaSyA0lTykwwEoaP7-Sp2pIJ5JJYkJxolsEoM",
+  authDomain:"rainbowclassescommunity.firebaseapp.com",
+  databaseURL:"https://rainbowclassescommunity-default-rtdb.firebaseio.com",
+  projectId:"rainbowclassescommunity",
+  storageBucket:"rainbowclassescommunity.firebasestorage.app",
+  messagingSenderId:"908561934606",
+  appId:"1:908561934606:web:9835e2475f6d59bf020f5f"
+};
+let fcmSyncInFlight=null;
+
+function getFirebaseMessagingInstance(){
+  if(typeof firebase==="undefined"||typeof firebase.messaging!=="function")return null;
+  if(!firebase.apps||!firebase.apps.length){
+    firebase.initializeApp(FIREBASE_WEB_CONFIG);
+  }
+  return firebase.messaging();
+}
+
+function waitForServiceWorkerActive(registration){
+  if(!registration)return Promise.resolve(null);
+  if(registration.active)return Promise.resolve(registration);
+  const worker=registration.installing||registration.waiting;
+  if(!worker)return Promise.resolve(registration);
+  return new Promise(resolve=>{
+    const done=()=>resolve(registration);
+    worker.addEventListener("statechange",()=>{
+      if(worker.state==="activated"||worker.state==="redundant")done();
+    });
+    window.setTimeout(done,5000);
+  });
+}
+
+async function syncStudentFcmToken(){
+  if(fcmSyncInFlight)return fcmSyncInFlight;
+  fcmSyncInFlight=(async()=>{
+    try{
+      if(typeof window==="undefined"||!("Notification" in window)||!("serviceWorker" in navigator))return;
+      const studentAuthToken=(verifiedStudent&&verifiedStudent.token)||(readStudentSession()&&readStudentSession().token)||"";
+      if(!studentAuthToken)return;
+
+      if(Notification.permission==="default"){
+        const requested=await Notification.requestPermission();
+        if(requested!=="granted")return;
+      }
+      if(Notification.permission!=="granted")return;
+
+      const messaging=getFirebaseMessagingInstance();
+      if(!messaging)return;
+
+      const registration=await navigator.serviceWorker.register("/firebase-messaging-sw.js",{
+        scope:"/firebase-cloud-messaging-push-scope"
+      });
+      await waitForServiceWorkerActive(registration);
+
+      const token=await messaging.getToken({
+        vapidKey:VAPID_KEY,
+        serviceWorkerRegistration:registration
+      });
+      if(!token)return;
+
+      await fetch(`${WORKER_BASE}/api/student/fcm-token`,{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":`Bearer ${studentAuthToken}`
+        },
+        body:JSON.stringify({token,platform:"web"})
+      });
+    }catch(error){
+      console.warn("FCM token sync skipped:",error);
+    }finally{
+      fcmSyncInFlight=null;
+    }
+  })();
+  return fcmSyncInFlight;
+}
+
+if(verifiedStudent?.token&&typeof Notification!=="undefined"&&Notification.permission==="granted"){
+  if(document.readyState==="complete"){
+    syncStudentFcmToken();
+  }else{
+    window.addEventListener("load",()=>{syncStudentFcmToken();},{once:true});
+  }
+}
+
 notificationButton.hidden=false;
 bottomDock.hidden=!views.home.classList.contains("active");
 
@@ -310,7 +402,7 @@ headerBack.addEventListener("click",()=>{if(routeStack.length)history.back();els
 nameForm.addEventListener("submit",async event=>{
   event.preventDefault(); const studentId=nameInput.value.trim(); if(!studentId){nameFeedback.textContent="कृपया Student ID दर्ज करें।";return;}
   const submit=nameForm.querySelector('button[type="submit"]');submit.disabled=true;nameFeedback.textContent="ID जाँची जा रही है...";
-  try{const result=await api("/api/student/verify",{method:"POST",data:{studentId}});saveStudentSession({token:result.token,name:result.name,studentId:result.studentId,verifiedAt:Date.now()});hideVerificationLock();setBrandName(result.name);nameForm.hidden=true;continueButton.hidden=false;nameFeedback.textContent=`सफलतापूर्वक सत्यापित: ${result.name}`;}
+  try{const result=await api("/api/student/verify",{method:"POST",data:{studentId}});saveStudentSession({token:result.token,name:result.name,studentId:result.studentId,verifiedAt:Date.now()});hideVerificationLock();setBrandName(result.name);nameForm.hidden=true;continueButton.hidden=false;nameFeedback.textContent=`सफलतापूर्वक सत्यापित: ${result.name}`;syncStudentFcmToken();}
   catch(error){nameFeedback.textContent=error.message;}
   finally{submit.disabled=false;}
 });
