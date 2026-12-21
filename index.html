@@ -14,6 +14,10 @@
       <img src="icons/rainbowclasses.png" alt="" class="brand-logo" onerror="this.style.display='none'">
       <span id="brand-label">RAINBOW CLASSES</span>
     </button>
+    <div class="brand admin-brand" id="admin-brand" hidden>
+      <img src="icons/rainbowclasses.png" alt="" class="brand-logo" onerror="this.style.display='none'">
+      <span id="admin-brand-label">Hi, Admin</span>
+    </div>
     <div class="inner-nav" id="inner-nav" hidden>
       <button class="header-back" id="header-back" type="button" aria-label="Go back">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
@@ -99,6 +103,66 @@
     </section>
     <section class="page-view" id="resource-view">
       <div class="resources-list" id="resource-list"></div>
+    </section>
+    <section class="page-view" id="admin-dashboard-view" aria-label="Admin dashboard">
+      <section class="home-grid admin-grid" id="admin-grid" aria-label="Admin menu">
+        <button class="home-tile admin-tile" data-admin-action="students" type="button">
+          <span class="admin-tile-icon">
+            <img src="icons/student_management.png" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+            <svg class="admin-tile-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </span>
+          <span>Student Management</span>
+        </button>
+        <button class="home-tile admin-tile" data-admin-action="push" type="button">
+          <span class="admin-tile-icon">
+            <img src="icons/push_notification.png" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+            <svg class="admin-tile-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+          </span>
+          <span>Push Notification</span>
+        </button>
+      </section>
+    </section>
+    <section class="page-view" id="admin-students-view" aria-label="Student Management">
+      <div class="admin-subview" id="admin-students-content"></div>
+    </section>
+    <section class="page-view" id="admin-push-view" aria-label="Push Notification">
+      <div class="admin-subview">
+        <form class="admin-form push-form" id="push-composer-form">
+          <label for="push-title">Title</label>
+          <input id="push-title" type="text" maxlength="120" placeholder="Enter notification title" required>
+
+          <label for="push-body">Message / Body</label>
+          <textarea id="push-body" rows="4" maxlength="500" placeholder="Write notification message" required></textarea>
+
+          <label for="push-image">Image URL (Optional)</label>
+          <input id="push-image" type="url" placeholder="https://example.com/banner.jpg">
+
+          <label for="push-url">Click / Target URL (Optional)</label>
+          <input id="push-url" type="text" placeholder="/" value="/">
+
+          <label for="push-audience">Target Audience</label>
+          <select id="push-audience">
+            <option value="all">All Students</option>
+            <option value="student">Specific Student ID</option>
+          </select>
+
+          <div id="push-student-id-wrap" class="push-conditional" hidden>
+            <label for="push-student-id">Student ID</label>
+            <input id="push-student-id" type="text" maxlength="80" autocomplete="off" placeholder="Enter Student ID">
+          </div>
+
+          <button class="name-save push-send-btn" id="push-send-btn" type="submit">Send Notification</button>
+          <div class="push-result" id="push-result" role="status" aria-live="polite" hidden></div>
+        </form>
+      </div>
     </section>
   </main>
 

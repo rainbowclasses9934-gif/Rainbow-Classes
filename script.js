@@ -5,15 +5,33 @@ const innerTitle=document.getElementById("inner-title");
 const headerBack=document.getElementById("header-back");
 const notificationButton=document.getElementById("notification-button");
 const bottomDock=document.getElementById("home-bottom-dock");
+const adminBrand=document.getElementById("admin-brand");
+const adminBrandLabel=document.getElementById("admin-brand-label");
+const headerActions=document.getElementById("home-header-actions");
 const views={
   home:document.getElementById("home-view"),
   subjects:document.getElementById("subject-view"),
   chapters:document.getElementById("chapter-view"),
-  resources:document.getElementById("resource-view")
+  resources:document.getElementById("resource-view"),
+  "admin-dashboard":document.getElementById("admin-dashboard-view"),
+  "admin-students":document.getElementById("admin-students-view"),
+  "admin-push":document.getElementById("admin-push-view")
 };
 const subjectGrid=document.getElementById("subject-grid");
 const chapterList=document.getElementById("chapter-list");
 const resourceList=document.getElementById("resource-list");
+const adminStudentsContent=document.getElementById("admin-students-content");
+const adminGrid=document.getElementById("admin-grid");
+const pushComposerForm=document.getElementById("push-composer-form");
+const pushTitleInput=document.getElementById("push-title");
+const pushBodyInput=document.getElementById("push-body");
+const pushImageInput=document.getElementById("push-image");
+const pushUrlInput=document.getElementById("push-url");
+const pushAudienceSelect=document.getElementById("push-audience");
+const pushStudentIdWrap=document.getElementById("push-student-id-wrap");
+const pushStudentIdInput=document.getElementById("push-student-id");
+const pushSendBtn=document.getElementById("push-send-btn");
+const pushResultBox=document.getElementById("push-result");
 const drawer=document.getElementById("side-drawer");
 const scrim=document.getElementById("drawer-scrim");
 const nameInput=document.getElementById("student-name");
@@ -26,7 +44,8 @@ const drawerHeading=document.getElementById("drawer-heading");
 const adminMenu=document.getElementById("admin-menu");
 const adminPanel=document.getElementById("admin-panel");
 const adminScrim=document.getElementById("admin-scrim");
-let verifiedStudent=null, pendingAction=null, adminToken="";
+let verifiedStudent=null, pendingAction=null, adminToken="", adminDisplayName="";
+let adminLoginOpen=false;
 let catalogCache=null;
 let routeStack=[];
 let currentSubject=null;
@@ -351,26 +370,52 @@ async function loadCatalog(){
   catalogCache=await response.json();
   return catalogCache;
 }
+function isAdminView(view){
+  return view==="admin-dashboard"||view==="admin-students"||view==="admin-push";
+}
+function getActiveView(){
+  return Object.keys(views).find(key=>views[key]&&views[key].classList.contains("active"))||"home";
+}
 function showView(view,title,remember=true){
+  if(!views[view])view="home";
   if(remember&&routeStack.length===0)routeStack.push({view:"home",title:""});
-  Object.entries(views).forEach(([key,node])=>node.classList.toggle("active",key===view));
-  homeBrand.hidden=view!=="home";
-  innerNav.hidden=view==="home";
-  notificationButton.hidden=false;
-  bottomDock.hidden=view!=="home";
-  if(view!=="home")innerTitle.textContent=title||"";
+  Object.entries(views).forEach(([key,node])=>{
+    if(node)node.classList.toggle("active",key===view);
+  });
+  const onHome=view==="home";
+  const onAdminDash=view==="admin-dashboard";
+  const onAdmin=isAdminView(view);
+  homeBrand.hidden=!onHome;
+  if(adminBrand)adminBrand.hidden=!onAdminDash;
+  if(onAdminDash&&adminBrandLabel){
+    adminBrandLabel.textContent=adminDisplayName?`Hi, ${adminDisplayName}`:"Hi, Admin";
+  }
+  innerNav.hidden=onHome||onAdminDash;
+  if(headerActions)headerActions.hidden=onAdmin;
+  notificationButton.hidden=onAdmin;
+  bottomDock.hidden=!onHome;
+  if(adminMenu)adminMenu.hidden=true;
+  if(!onHome&&!onAdminDash)innerTitle.textContent=title||"";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function navigate(view,title){
-  const active=Object.keys(views).find(key=>views[key].classList.contains("active"))||"home";
-  const activeTitle=active==="home"?"":innerTitle.textContent;
+  const active=getActiveView();
+  const activeTitle=(active==="home"||active==="admin-dashboard")?"":innerTitle.textContent;
   routeStack.push({view:active,title:activeTitle});
   try{history.pushState({rainbowClassesView:view},"","#"+view+"-"+routeStack.length);}catch(_){}
   showView(view,title,false);
 }
 function goBack(){
+  const current=getActiveView();
   const previous=routeStack.pop();
-  if(!previous){showView("home","",false);return;}
+  if(!previous){
+    if(current==="admin-dashboard")adminToken="";
+    showView("home","",false);
+    return;
+  }
+  if(current==="admin-dashboard"&&previous.view==="home"){
+    adminToken="";
+  }
   showView(previous.view,previous.title,false);
 }
 function openDrawer(){
@@ -492,6 +537,7 @@ document.getElementById("home-grid").addEventListener("click",event=>{
   handleHomeAction(action);
 });
 window.addEventListener("popstate",()=>{
+  if(adminLoginOpen){closeAdminLogin();return;}
   if(drawerOpen){closeDrawer();return;}
   if(routeStack.length)goBack();
   else showView("home","",false);
@@ -581,14 +627,229 @@ document.getElementById("header-more").addEventListener("click",event=>{
 });
 document.addEventListener("click",event=>{if(!adminMenu.contains(event.target)&&event.target!==document.getElementById("header-more"))adminMenu.hidden=true;});
 document.getElementById("admin-menu-login").addEventListener("click",()=>{adminMenu.hidden=true;showAdminLogin();});
-function showAdminLogin(){adminPanel.hidden=false;adminScrim.hidden=false;adminPanel.innerHTML=`<div class="admin-head"><strong>Admin Login</strong><button type="button" id="admin-close">×</button></div><form id="admin-login-form" class="admin-form"><label>Enter Admin ID</label><input id="admin-id-input" type="password" autocomplete="off" required><button class="name-save">Login</button><p id="admin-message" role="status"></p></form>`;document.getElementById("admin-close").onclick=closeAdmin;adminScrim.onclick=closeAdmin;document.getElementById("admin-login-form").onsubmit=async e=>{e.preventDefault();const msg=document.getElementById("admin-message");try{const r=await api("/api/admin/login",{method:"POST",data:{adminId:document.getElementById("admin-id-input").value}});adminToken=r.token;await loadAdminStudents();}catch(err){msg.textContent=err.message;}};}
-function closeAdmin(){adminPanel.hidden=true;adminScrim.hidden=true;adminToken="";}
-async function loadAdminStudents(){const r=await api("/api/admin/students",{token:adminToken});renderAdminStudents(r.students||[]);}
-function renderAdminStudents(students){adminPanel.innerHTML=`<div class="admin-head"><strong>Student Management (${students.length})</strong><button type="button" id="admin-close">×</button></div><form id="student-add-form" class="admin-form"><label>Student Name</label><input id="new-student-name" required maxlength="100"><label>Student ID</label><input id="new-student-id" required maxlength="80"><button class="name-save">Add Student</button><p id="admin-message" role="status"></p></form><div class="student-list">${students.map(s=>`<div class="student-row" data-row="${s.id}"><div><b>${escapeHtml(s.name)}</b><small>ID: ${escapeHtml(s.student_id)}</small></div><div class="student-actions"><button data-edit="${s.id}">Edit</button><button data-delete="${s.id}" class="delete-btn">Delete</button></div></div>`).join("")||'<p>No students added yet.</p>'}</div>`;
- document.getElementById("admin-close").onclick=closeAdmin;
- document.getElementById("student-add-form").onsubmit=async e=>{e.preventDefault();const msg=document.getElementById("admin-message");try{await api("/api/admin/students",{method:"POST",token:adminToken,data:{name:document.getElementById("new-student-name").value,studentId:document.getElementById("new-student-id").value}});await loadAdminStudents();}catch(err){msg.textContent=err.message;}};
- adminPanel.querySelectorAll("[data-edit]").forEach(btn=>btn.onclick=async()=>{const row=students.find(x=>x.id===Number(btn.dataset.edit));const name=prompt("Student Name",row.name);if(name===null)return;const id=prompt("Student ID",row.student_id);if(id===null)return;try{await api(`/api/admin/students/${row.id}`,{method:"PUT",token:adminToken,data:{name,studentId:id}});await loadAdminStudents();}catch(err){alert(err.message);}});
- adminPanel.querySelectorAll("[data-delete]").forEach(btn=>btn.onclick=async()=>{const row=students.find(x=>x.id===Number(btn.dataset.delete));if(!confirm(`${row.name} (${row.student_id}) को डिलीट करें?`))return;try{await api(`/api/admin/students/${row.id}`,{method:"DELETE",token:adminToken});await loadAdminStudents();}catch(err){alert(err.message);}});
+function showAdminLogin(){
+  if(adminLoginOpen)return;
+  adminLoginOpen=true;
+  adminPanel.hidden=false;
+  adminScrim.hidden=false;
+  adminPanel.innerHTML=`<div class="admin-head"><strong>Admin Login</strong><button type="button" id="admin-close" aria-label="Close">×</button></div><form id="admin-login-form" class="admin-form"><label for="admin-id-input">Enter Admin ID</label><input id="admin-id-input" type="password" autocomplete="off" required><button class="name-save" type="submit">Login</button><p id="admin-message" role="status"></p></form>`;
+  document.getElementById("admin-close").onclick=requestCloseAdminLogin;
+  adminScrim.onclick=requestCloseAdminLogin;
+  const form=document.getElementById("admin-login-form");
+  const input=document.getElementById("admin-id-input");
+  const msg=document.getElementById("admin-message");
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const submitBtn=form.querySelector('button[type="submit"]');
+    if(submitBtn)submitBtn.disabled=true;
+    msg.textContent="";
+    try{
+      const r=await api("/api/admin/login",{method:"POST",data:{adminId:input.value}});
+      adminToken=r.token||"";
+      adminDisplayName=(r.name||r.adminName||(r.admin&&r.admin.name)||"").trim();
+      openAdminDashboardFromLogin();
+    }catch(err){
+      msg.textContent=err.message;
+    }finally{
+      if(submitBtn)submitBtn.disabled=false;
+    }
+  };
+  try{history.pushState({rainbowClassesAdminLogin:true},"","#admin-login");}catch(_){}
+  window.setTimeout(()=>{try{input.focus();}catch(_){}},30);
+}
+function closeAdminLogin(){
+  adminLoginOpen=false;
+  adminPanel.hidden=true;
+  adminScrim.hidden=true;
+}
+function requestCloseAdminLogin(){
+  if(!adminLoginOpen)return;
+  if(history.state&&history.state.rainbowClassesAdminLogin){
+    history.back();
+  }else{
+    closeAdminLogin();
+  }
+}
+function openAdminDashboardFromLogin(){
+  closeAdminLogin();
+  const active=getActiveView();
+  if(!isAdminView(active)){
+    routeStack.push({view:active,title:active==="home"?"":innerTitle.textContent});
+  }
+  try{
+    if(history.state&&history.state.rainbowClassesAdminLogin){
+      history.replaceState({rainbowClassesView:"admin-dashboard"},"","#admin-dashboard");
+    }else{
+      history.pushState({rainbowClassesView:"admin-dashboard"},"","#admin-dashboard");
+    }
+  }catch(_){}
+  showView("admin-dashboard","",false);
+}
+async function openAdminStudentsView(){
+  navigate("admin-students","Student Management");
+  if(adminStudentsContent){
+    adminStudentsContent.innerHTML='<p class="empty-note">Loading students...</p>';
+  }
+  try{
+    await loadAdminStudents();
+  }catch(err){
+    if(adminStudentsContent){
+      adminStudentsContent.innerHTML=`<p class="empty-note">${escapeHtml(err.message||"Could not load students.")}</p>`;
+    }
+  }
+}
+function openAdminPushView(){
+  resetPushResult();
+  if(pushAudienceSelect)togglePushStudentField();
+  navigate("admin-push","Push Notification");
+}
+if(adminGrid){
+  adminGrid.addEventListener("click",event=>{
+    const tile=event.target.closest("[data-admin-action]");
+    if(!tile)return;
+    const action=tile.dataset.adminAction;
+    if(action==="students")openAdminStudentsView();
+    else if(action==="push")openAdminPushView();
+  });
+}
+async function loadAdminStudents(){
+  const r=await api("/api/admin/students",{token:adminToken});
+  renderAdminStudents(r.students||[]);
+}
+function renderAdminStudents(students){
+  if(!adminStudentsContent)return;
+  adminStudentsContent.innerHTML=`<div class="admin-students-count">Total Students (${students.length})</div><form id="student-add-form" class="admin-form"><label for="new-student-name">Student Name</label><input id="new-student-name" required maxlength="100"><label for="new-student-id">Student ID</label><input id="new-student-id" required maxlength="80"><button class="name-save" type="submit">Add Student</button><p id="admin-message" role="status"></p></form><div class="student-list">${students.map(s=>`<div class="student-row" data-row="${s.id}"><div><b>${escapeHtml(s.name)}</b><small>ID: ${escapeHtml(s.student_id)}</small></div><div class="student-actions"><button type="button" data-edit="${s.id}">Edit</button><button type="button" data-delete="${s.id}" class="delete-btn">Delete</button></div></div>`).join("")||'<p class="empty-note">No students added yet.</p>'}</div>`;
+  document.getElementById("student-add-form").onsubmit=async e=>{
+    e.preventDefault();
+    const msg=document.getElementById("admin-message");
+    try{
+      await api("/api/admin/students",{method:"POST",token:adminToken,data:{name:document.getElementById("new-student-name").value,studentId:document.getElementById("new-student-id").value}});
+      await loadAdminStudents();
+    }catch(err){
+      msg.textContent=err.message;
+    }
+  };
+  adminStudentsContent.querySelectorAll("[data-edit]").forEach(btn=>btn.onclick=async()=>{
+    const row=students.find(x=>x.id===Number(btn.dataset.edit));
+    const name=prompt("Student Name",row.name);if(name===null)return;
+    const id=prompt("Student ID",row.student_id);if(id===null)return;
+    try{
+      await api(`/api/admin/students/${row.id}`,{method:"PUT",token:adminToken,data:{name,studentId:id}});
+      await loadAdminStudents();
+    }catch(err){
+      alert(err.message);
+    }
+  });
+  adminStudentsContent.querySelectorAll("[data-delete]").forEach(btn=>btn.onclick=async()=>{
+    const row=students.find(x=>x.id===Number(btn.dataset.delete));
+    if(!confirm(`${row.name} (${row.student_id}) को डिलीट करें?`))return;
+    try{
+      await api(`/api/admin/students/${row.id}`,{method:"DELETE",token:adminToken});
+      await loadAdminStudents();
+    }catch(err){
+      alert(err.message);
+    }
+  });
+}
+function resetPushResult(){
+  if(!pushResultBox)return;
+  pushResultBox.hidden=true;
+  pushResultBox.className="push-result";
+  pushResultBox.textContent="";
+}
+function showPushResult(type,message,countsText){
+  if(!pushResultBox)return;
+  pushResultBox.hidden=false;
+  pushResultBox.className=`push-result ${type}`;
+  pushResultBox.textContent="";
+  const msgEl=document.createElement("span");
+  msgEl.textContent=message;
+  pushResultBox.appendChild(msgEl);
+  if(countsText){
+    const countsEl=document.createElement("span");
+    countsEl.className="push-counts";
+    countsEl.textContent=countsText;
+    pushResultBox.appendChild(countsEl);
+  }
+}
+function togglePushStudentField(){
+  if(!pushAudienceSelect||!pushStudentIdWrap||!pushStudentIdInput)return;
+  const isSpecific=pushAudienceSelect.value==="student";
+  pushStudentIdWrap.hidden=!isSpecific;
+  pushStudentIdInput.required=isSpecific;
+  if(!isSpecific)pushStudentIdInput.value="";
+}
+if(pushAudienceSelect){
+  pushAudienceSelect.addEventListener("change",togglePushStudentField);
+}
+if(pushComposerForm){
+  pushComposerForm.addEventListener("submit",async e=>{
+    e.preventDefault();
+    resetPushResult();
+    if(!adminToken){
+      showPushResult("error","Admin session expired. Please login again.");
+      return;
+    }
+    const title=(pushTitleInput&&pushTitleInput.value||"").trim();
+    const body=(pushBodyInput&&pushBodyInput.value||"").trim();
+    const image=(pushImageInput&&pushImageInput.value||"").trim();
+    const url=(pushUrlInput&&pushUrlInput.value||"").trim()||"/";
+    const audience=pushAudienceSelect?pushAudienceSelect.value:"all";
+    const studentId=(pushStudentIdInput&&pushStudentIdInput.value||"").trim();
+
+    if(!title||!body){
+      showPushResult("error","Title and Message / Body are required.");
+      return;
+    }
+    if(audience==="student"&&!studentId){
+      showPushResult("error","Please enter a Student ID.");
+      return;
+    }
+
+    const payload={
+      title,
+      body,
+      url,
+      target:audience==="student"?"student":"all"
+    };
+    if(image)payload.image=image;
+    if(audience==="student")payload.studentId=studentId;
+
+    if(pushSendBtn){
+      pushSendBtn.disabled=true;
+      pushSendBtn.textContent="Sending...";
+    }
+    try{
+      const response=await fetch(`${WORKER_BASE}/api/admin/notifications/send`,{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":`Bearer ${adminToken}`
+        },
+        body:JSON.stringify(payload)
+      });
+      let data={};
+      try{data=await response.json();}catch(_){}
+      if(!response.ok){
+        const errMsg=data.message||data.error||`Request failed (${response.status})`;
+        showPushResult("error",errMsg);
+        return;
+      }
+      const stats=data.data&&typeof data.data==="object"?data.data:data;
+      const sent=Number(stats.sent??stats.successCount??stats.delivered??0);
+      const failed=Number(stats.failed??stats.failureCount??0);
+      const hasCounts=stats.sent!=null||stats.successCount!=null||stats.delivered!=null||stats.failed!=null||stats.failureCount!=null;
+      const summaryMsg=data.message||"Notification processed successfully.";
+      showPushResult("success",summaryMsg,hasCounts?`Sent: ${sent} | Failed: ${failed}`:"");
+    }catch(err){
+      showPushResult("error",err.message||"Failed to send notification.");
+    }finally{
+      if(pushSendBtn){
+        pushSendBtn.disabled=false;
+        pushSendBtn.textContent="Send Notification";
+      }
+    }
+  });
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
