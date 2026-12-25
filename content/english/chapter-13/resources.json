@@ -1,0 +1,9 @@
+{
+  "buttons": [
+    {
+      "name": "Objective PDF",
+      "url": "blank",
+      "enabled": false
+    }
+  ]
+}
