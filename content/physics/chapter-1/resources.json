@@ -1,19 +1,9 @@
 {
   "buttons": [
     {
-      "name": "DPP PDF",
+      "name": "Objective PDF",
       "url": "blank",
       "enabled": false
     },
-    {
-      "name": "Notes PDF",
-      "url": "blank",
-      "enabled": false
-    },
-    {
-      "name": "Target PDF",
-      "url": "blank",
-      "enabled": true
-    }
   ]
 }
