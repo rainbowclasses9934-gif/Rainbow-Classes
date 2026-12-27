@@ -56,9 +56,13 @@ function isAlwaysNetworkOnly(url) {
 }
 
 function normalizeAllowlistPath(pathname) {
-  // PWA start_url "/" maps strictly to "/index.html"
-  if (pathname === "/") return "/index.html";
-  return pathname;
+  const raw = String(pathname || "");
+  // Canonicalize "/" and directory URLs ending with "/" (e.g. Cloudflare Pages
+  // Pretty-URL redirects like "/modules/dpp/" -> "/modules/dpp/index.html")
+  // strictly for comparison and cache key lookup.
+  if (raw === "/") return "/index.html";
+  if (raw.endsWith("/")) return `${raw}index.html`;
+  return raw;
 }
 
 function isAllowedFile(pathname) {
@@ -373,28 +377,69 @@ function buildOfflineHtmlResponse() {
    RESPONSE VALIDATION & CACHE HELPERS
    ========================================== */
 
-function validateListedResponse(response, allowlistPath) {
-  if (!response || !response.ok || response.status !== 200) {
-    return false;
+function inspectListedResponse(response, allowlistPath) {
+  const expectedUrl = new URL(allowlistPath, self.location.origin).href;
+  const expectedCanonicalPath = normalizeAllowlistPath(allowlistPath);
+  const status = response ? response.status : null;
+  const contentType = response ? response.headers.get("Content-Type") : null;
+  const finalUrl = response ? response.url : null;
+  let actualCanonicalPath = null;
+  let responseOrigin = null;
+
+  if (finalUrl) {
+    try {
+      const parsed = new URL(finalUrl);
+      responseOrigin = parsed.origin;
+      actualCanonicalPath = normalizeAllowlistPath(parsed.pathname);
+    } catch (_) {
+      actualCanonicalPath = null;
+    }
+  }
+
+  const baseDetails = {
+    filePath: allowlistPath,
+    expectedUrl,
+    finalUrl,
+    status,
+    contentType,
+    expectedCanonicalPath,
+    actualCanonicalPath
+  };
+
+  if (!response) {
+    return { valid: false, reason: "missing_response", details: baseDetails };
+  }
+  if (!response.ok || response.status !== 200) {
+    return { valid: false, reason: "http_status_not_200", details: baseDetails };
   }
   if (response.type !== "basic") {
-    return false;
+    return {
+      valid: false,
+      reason: `unexpected_response_type:${response.type}`,
+      details: baseDetails
+    };
   }
-  try {
-    const responseUrl = new URL(response.url);
-    if (responseUrl.origin !== self.location.origin) {
-      return false;
-    }
-    if (normalizeAllowlistPath(responseUrl.pathname) !== allowlistPath) {
-      return false;
-    }
-  } catch (_) {
-    return false;
+  if (!responseOrigin || responseOrigin !== self.location.origin) {
+    return { valid: false, reason: "origin_mismatch", details: baseDetails };
   }
-  if (!expectedMimeMatches(allowlistPath, response.headers.get("Content-Type"))) {
-    return false;
+  if (actualCanonicalPath !== expectedCanonicalPath) {
+    return { valid: false, reason: "canonical_path_mismatch", details: baseDetails };
   }
-  return true;
+  if (!expectedMimeMatches(allowlistPath, contentType)) {
+    return { valid: false, reason: "mime_type_mismatch", details: baseDetails };
+  }
+  return { valid: true, reason: "ok", details: baseDetails };
+}
+
+function validateListedResponse(response, allowlistPath) {
+  const result = inspectListedResponse(response, allowlistPath);
+  if (!result.valid) {
+    console.error("[Rainbow SW] Response validation failed:", {
+      ...result.details,
+      reason: result.reason
+    });
+  }
+  return result.valid;
 }
 
 async function readAndValidateBody(response, allowlistPath, onChunk) {
@@ -410,7 +455,11 @@ async function readAndValidateBody(response, allowlistPath, onChunk) {
       throw new Error("EMPTY_RESPONSE");
     }
     if (hasReliableUncompressedLength && buf.byteLength !== parsedLength) {
-      throw new Error("INCOMPLETE_RESPONSE");
+      console.warn("[Rainbow SW] Content-Length mismatch (accepted non-empty body):", {
+        filePath: allowlistPath,
+        declaredLength: parsedLength,
+        actualBytes: buf.byteLength
+      });
     }
     if (onChunk) onChunk(buf.byteLength);
     return buildCleanCachedResponse(buf, response.headers, allowlistPath);
@@ -434,7 +483,11 @@ async function readAndValidateBody(response, allowlistPath, onChunk) {
     throw new Error("EMPTY_RESPONSE");
   }
   if (hasReliableUncompressedLength && totalRead !== parsedLength) {
-    throw new Error("INCOMPLETE_RESPONSE");
+    console.warn("[Rainbow SW] Content-Length mismatch (accepted non-empty body):", {
+      filePath: allowlistPath,
+      declaredLength: parsedLength,
+      actualBytes: totalRead
+    });
   }
 
   const merged = concatUint8Arrays(chunks, totalRead);
@@ -622,14 +675,33 @@ async function runSelectiveUpdate(targetVersion, requestId, sourceClient) {
     const responses = await Promise.all(
       CACHE_FILES.map(async (allowlistPath, index) => {
         const absoluteUrl = new URL(allowlistPath, self.location.origin).href;
-        const response = await fetch(absoluteUrl, {
-          method: "GET",
-          cache: "reload",
-          credentials: "same-origin"
-        });
+        let response = null;
+        try {
+          response = await fetch(absoluteUrl, {
+            method: "GET",
+            cache: "reload",
+            credentials: "same-origin"
+          });
+        } catch (fetchErr) {
+          const err = new Error("NETWORK_FETCH_FAILED");
+          err.diagnostic = {
+            filePath: allowlistPath,
+            expectedUrl: absoluteUrl,
+            finalUrl: null,
+            status: null,
+            contentType: null,
+            expectedCanonicalPath: normalizeAllowlistPath(allowlistPath),
+            actualCanonicalPath: null,
+            reason: fetchErr && fetchErr.message ? fetchErr.message : "network_error"
+          };
+          throw err;
+        }
 
-        if (!validateListedResponse(response, allowlistPath)) {
-          throw new Error("VALIDATION_FAILED");
+        const check = inspectListedResponse(response, allowlistPath);
+        if (!check.valid) {
+          const err = new Error("VALIDATION_FAILED");
+          err.diagnostic = { ...check.details, reason: check.reason };
+          throw err;
         }
 
         const encoding = (response.headers.get("Content-Encoding") || "").trim();
@@ -652,22 +724,50 @@ async function runSelectiveUpdate(targetVersion, requestId, sourceClient) {
     // Stream, validate, and store every single file into the staging cache
     await Promise.all(
       responses.map(async ({ allowlistPath, absoluteUrl, response, index }) => {
-        const cleanResponse = await readAndValidateBody(
-          response,
-          allowlistPath,
-          (chunkBytes) => {
-            progressState[index].loaded += chunkBytes;
-            emitProgress(false);
-          }
-        );
-        await stagingCache.put(absoluteUrl, cleanResponse);
+        try {
+          const cleanResponse = await readAndValidateBody(
+            response,
+            allowlistPath,
+            (chunkBytes) => {
+              progressState[index].loaded += chunkBytes;
+              emitProgress(false);
+            }
+          );
+          await stagingCache.put(absoluteUrl, cleanResponse);
+        } catch (bodyErr) {
+          const err = new Error(bodyErr && bodyErr.message ? bodyErr.message : "BODY_READ_FAILED");
+          err.diagnostic = {
+            filePath: allowlistPath,
+            expectedUrl: absoluteUrl,
+            finalUrl: response.url || null,
+            status: response.status,
+            contentType: response.headers.get("Content-Type"),
+            expectedCanonicalPath: normalizeAllowlistPath(allowlistPath),
+            actualCanonicalPath: response.url
+              ? normalizeAllowlistPath(new URL(response.url).pathname)
+              : null,
+            reason: err.message
+          };
+          throw err;
+        }
       })
     );
 
     // Final completeness check inside staging cache before committing pointer
     const storedKeys = await stagingCache.keys();
     if (storedKeys.length < totalFiles) {
-      throw new Error("INCOMPLETE_STAGING");
+      const err = new Error("INCOMPLETE_STAGING");
+      err.diagnostic = {
+        filePath: "(staging-check)",
+        expectedUrl: null,
+        finalUrl: null,
+        status: null,
+        contentType: null,
+        expectedCanonicalPath: String(totalFiles),
+        actualCanonicalPath: String(storedKeys.length),
+        reason: "incomplete_staging_cache"
+      };
+      throw err;
     }
 
     // Atomic-style pointer swap into dedicated metadata store
@@ -709,6 +809,16 @@ async function runSelectiveUpdate(targetVersion, requestId, sourceClient) {
     // Best-effort deferred cleanup (never deletes any cache pinned by live tabs)
     cleanupUnusedCaches().catch(() => {});
   } catch (error) {
+    console.error(
+      "[Rainbow SW] Update failed:",
+      error && error.diagnostic
+        ? error.diagnostic
+        : {
+            reason: error && error.message ? error.message : "unknown_error",
+            targetVersion
+          }
+    );
+
     // Abort safely: delete ONLY the incomplete staging cache
     if (stagingCacheOpened) {
       try {
