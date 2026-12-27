@@ -239,6 +239,61 @@
     </div>
   </section>
 
+  <!-- Automatic version-driven Update Popup (no permanent Home button) -->
+  <section class="rc-update-overlay" id="rc-update-overlay" hidden
+           role="dialog" aria-modal="true" aria-labelledby="rc-update-title"
+           aria-describedby="rc-update-description">
+    <div class="rc-update-card" role="document">
+      <div class="rc-update-icon" id="rc-update-icon" aria-hidden="true">
+        <svg class="rc-update-svg rc-update-svg-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12"/>
+          <path d="m7 10 5 5 5-5"/>
+          <path d="M5 20h14"/>
+        </svg>
+        <svg class="rc-update-svg rc-update-svg-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <path d="M20 6 9 17l-5-5"/>
+        </svg>
+        <svg class="rc-update-svg rc-update-svg-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v4"/>
+          <path d="M12 16h.01"/>
+        </svg>
+      </div>
+
+      <p class="rc-update-eyebrow">RAINBOW CLASSES</p>
+      <h2 id="rc-update-title">नया अपडेट उपलब्ध है!</h2>
+      <p class="rc-update-description" id="rc-update-description">
+        Rainbow Classes का नया और बेहतर संस्करण तैयार है। नए सुधार पाने के लिए अभी अपडेट करें।
+      </p>
+
+      <div class="rc-update-notice" id="rc-update-notice" hidden>
+        कृपया इस दौरान ऐप बंद न करें।
+      </div>
+
+      <div class="rc-update-progress-wrap" id="rc-update-progress-wrap" hidden>
+        <div class="rc-update-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="rc-update-progressbar">
+          <div class="rc-update-progress-fill" id="rc-update-progress-fill"></div>
+        </div>
+        <div class="rc-update-progress-meta">
+          <span id="rc-update-progress-label">आपका ऐप तैयार हो रहा है...</span>
+          <span class="rc-update-progress-percent" id="rc-update-progress-percent">0%</span>
+        </div>
+      </div>
+
+      <div class="rc-update-countdown-wrap" id="rc-update-countdown-wrap" hidden>
+        <div class="rc-update-countdown-ring">
+          <span id="rc-update-countdown-num">5</span>
+        </div>
+        <p class="rc-update-countdown-text">ऐप कुछ ही सेकंड में अपने आप रीस्टार्ट होगा।</p>
+      </div>
+
+      <div class="rc-update-actions" id="rc-update-actions">
+        <button class="rc-update-primary" id="rc-update-primary" type="button">अभी अपडेट करें</button>
+        <button class="rc-update-secondary" id="rc-update-secondary" type="button">बाद में</button>
+      </div>
+    </div>
+  </section>
+
   <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-messaging-compat.js" defer></script>
   <script src="script.js" defer></script>

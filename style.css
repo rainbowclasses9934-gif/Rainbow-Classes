@@ -379,3 +379,238 @@ body.verification-is-locked{
 @media(prefers-reduced-motion:reduce){
   .rc-pwa-overlay,.rc-pwa-card,.rc-pwa-install{transition:none!important}
 }
+
+/* ==========================================
+   RAINBOW CLASSES — AUTOMATIC UPDATE POPUP
+   ========================================== */
+.rc-update-overlay{
+  position:fixed;
+  inset:0;
+  z-index:70;
+  display:grid;
+  place-items:center;
+  padding:
+    calc(22px + env(safe-area-inset-top,0px))
+    calc(20px + env(safe-area-inset-right,0px))
+    calc(22px + env(safe-area-inset-bottom,0px))
+    calc(20px + env(safe-area-inset-left,0px));
+  background:rgba(15,23,42,.50);
+  -webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(6px);
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .24s ease,visibility .24s ease;
+}
+.rc-update-overlay[hidden]{display:none!important}
+.rc-update-overlay.rc-update-visible{opacity:1;visibility:visible}
+.rc-update-card{
+  position:relative;
+  width:min(100%,400px);
+  max-height:calc(100dvh - 44px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  overflow-y:auto;
+  padding:30px 25px 24px;
+  border:1px solid #e7eaf0;
+  border-radius:25px;
+  background:linear-gradient(155deg,#ffffff 0%,#f8faff 72%,#f2f6ff 100%);
+  box-shadow:0 24px 70px rgba(15,23,42,.24),0 3px 12px rgba(15,23,42,.08);
+  text-align:center;
+  transform:translateY(16px) scale(.975);
+  transition:transform .28s cubic-bezier(.2,.75,.25,1);
+}
+.rc-update-visible .rc-update-card{transform:translateY(0) scale(1)}
+.rc-update-icon{
+  width:76px;
+  height:76px;
+  margin:0 auto 16px;
+  display:grid;
+  place-items:center;
+  border:1px solid #e4ecfb;
+  border-radius:23px;
+  background:linear-gradient(145deg,#f7faff,#edf4ff);
+  color:#1d5fd0;
+  transition:background .25s ease,border-color .25s ease,color .25s ease;
+}
+.rc-update-icon.is-success{
+  border-color:#bbf7d0;
+  background:linear-gradient(145deg,#f0fdf4,#dcfce7);
+  color:#15803d;
+}
+.rc-update-icon.is-error{
+  border-color:#fecaca;
+  background:linear-gradient(145deg,#fef2f2,#fee2e2);
+  color:#b91c1c;
+}
+.rc-update-svg{width:36px;height:36px;display:block}
+.rc-update-svg[hidden]{display:none!important}
+.rc-update-icon.is-updating .rc-update-svg-spark{
+  animation:rcUpdateBounce 1.25s ease-in-out infinite;
+}
+@keyframes rcUpdateBounce{
+  0%,100%{transform:translateY(-2px)}
+  50%{transform:translateY(3px)}
+}
+.rc-update-eyebrow{
+  margin:0 0 8px;
+  color:#64748b;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:1.75px;
+}
+.rc-update-card h2{
+  margin:0;
+  color:#17243b;
+  font-size:clamp(20px,5.2vw,24px);
+  font-weight:850;
+  line-height:1.28;
+  letter-spacing:-.45px;
+}
+.rc-update-description{
+  margin:12px 0 0;
+  color:#5b6678;
+  font-size:13.8px;
+  line-height:1.72;
+}
+.rc-update-notice{
+  margin:14px 0 0;
+  padding:9px 12px;
+  border:1px solid #e5ebf5;
+  border-radius:12px;
+  background:rgba(239,244,252,.85);
+  color:#42516a;
+  font-size:12px;
+  font-weight:700;
+  line-height:1.5;
+}
+.rc-update-notice[hidden]{display:none!important}
+.rc-update-progress-wrap{
+  margin:18px 0 4px;
+  text-align:left;
+}
+.rc-update-progress-wrap[hidden]{display:none!important}
+.rc-update-progress-track{
+  position:relative;
+  width:100%;
+  height:11px;
+  overflow:hidden;
+  border-radius:999px;
+  background:#e6edf8;
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.08);
+}
+.rc-update-progress-fill{
+  width:0%;
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg,#1d5fd0 0%,#3b82f6 65%,#6366f1 100%);
+  transition:width .18s ease-out;
+}
+.rc-update-progress-track.is-indeterminate .rc-update-progress-fill{
+  width:42%!important;
+  transition:none;
+  animation:rcUpdateShimmer 1.35s cubic-bezier(.4,0,.2,1) infinite;
+}
+@keyframes rcUpdateShimmer{
+  0%{transform:translateX(-110%)}
+  100%{transform:translateX(260%)}
+}
+.rc-update-progress-meta{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:9px;
+  color:#475569;
+  font-size:12.5px;
+  font-weight:650;
+}
+.rc-update-progress-percent{
+  color:#1d5fd0;
+  font-weight:850;
+  font-variant-numeric:tabular-nums;
+}
+.rc-update-progress-percent[hidden]{display:none!important}
+.rc-update-countdown-wrap{
+  margin:18px 0 2px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:11px;
+}
+.rc-update-countdown-wrap[hidden]{display:none!important}
+.rc-update-countdown-ring{
+  width:64px;
+  height:64px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  border:3px solid #bbf7d0;
+  background:#f0fdf4;
+  color:#15803d;
+  font-size:28px;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+  box-shadow:0 6px 18px rgba(21,128,61,.14);
+  animation:rcCountdownPulse 1s ease-in-out infinite;
+}
+@keyframes rcCountdownPulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.06)}
+}
+.rc-update-countdown-text{
+  margin:0;
+  color:#475569;
+  font-size:13px;
+  font-weight:650;
+  line-height:1.55;
+}
+.rc-update-actions{
+  margin-top:20px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.rc-update-actions[hidden]{display:none!important}
+.rc-update-primary{
+  width:100%;
+  min-height:48px;
+  border:0;
+  border-radius:13px;
+  background:#1d5fd0;
+  color:#fff;
+  font-size:14.5px;
+  font-weight:800;
+  letter-spacing:.15px;
+  cursor:pointer;
+  box-shadow:0 7px 17px rgba(29,95,208,.24);
+  transition:transform .15s ease,filter .15s ease,opacity .15s ease;
+}
+.rc-update-primary:active{transform:scale(.98);filter:brightness(.96)}
+.rc-update-primary:disabled{opacity:.65;cursor:wait}
+.rc-update-secondary{
+  width:100%;
+  min-height:40px;
+  border:0;
+  border-radius:11px;
+  background:transparent;
+  color:#64748b;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+}
+.rc-update-secondary:active{background:#f1f5f9}
+.rc-update-secondary[hidden]{display:none!important}
+.rc-update-primary:focus-visible,.rc-update-secondary:focus-visible{
+  outline:2px solid #4779d2;
+  outline-offset:3px;
+}
+@media(max-width:360px){
+  .rc-update-overlay{padding:15px}
+  .rc-update-card{padding:26px 19px 20px;border-radius:21px}
+  .rc-update-icon{width:68px;height:68px}
+}
+@media(prefers-reduced-motion:reduce){
+  .rc-update-overlay,.rc-update-card,.rc-update-progress-fill,.rc-update-icon,.rc-update-countdown-ring{
+    transition:none!important;
+    animation:none!important;
+  }
+}
+

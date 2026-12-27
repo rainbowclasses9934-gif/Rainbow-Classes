@@ -1005,3 +1005,475 @@ initializeBanners();
     window.addEventListener("load",()=>window.setTimeout(showPopup,900),{once:true});
   }
 })();
+
+
+/* ==========================================
+   RAINBOW CLASSES — AUTOMATIC UPDATE SYSTEM
+   Isolated from Student Verification & PWA UI
+   ========================================== */
+(function initializeRainbowAppUpdate(){
+  "use strict";
+
+  const APP_VERSION_KEY="rainbowAppVersion";
+  const VERSION_ENDPOINT="/app-version.json";
+  const MESSAGE_TIMEOUT_MS=45000;
+  const INFO_TIMEOUT_MS=4000;
+  const COUNTDOWN_SECONDS=5;
+
+  const overlay=document.getElementById("rc-update-overlay");
+  const iconWrap=document.getElementById("rc-update-icon");
+  const titleEl=document.getElementById("rc-update-title");
+  const descEl=document.getElementById("rc-update-description");
+  const noticeEl=document.getElementById("rc-update-notice");
+  const progressWrap=document.getElementById("rc-update-progress-wrap");
+  const progressBar=document.getElementById("rc-update-progressbar");
+  const progressFill=document.getElementById("rc-update-progress-fill");
+  const progressLabel=document.getElementById("rc-update-progress-label");
+  const progressPercent=document.getElementById("rc-update-progress-percent");
+  const countdownWrap=document.getElementById("rc-update-countdown-wrap");
+  const countdownNum=document.getElementById("rc-update-countdown-num");
+  const actionsWrap=document.getElementById("rc-update-actions");
+  const primaryBtn=document.getElementById("rc-update-primary");
+  const secondaryBtn=document.getElementById("rc-update-secondary");
+
+  if(!overlay||!iconWrap||!titleEl||!descEl||!noticeEl||!progressWrap||
+     !progressBar||!progressFill||!progressLabel||!progressPercent||
+     !countdownWrap||!countdownNum||!actionsWrap||!primaryBtn||!secondaryBtn){
+    return;
+  }
+
+  const svgSpark=iconWrap.querySelector(".rc-update-svg-spark");
+  const svgCheck=iconWrap.querySelector(".rc-update-svg-check");
+  const svgAlert=iconWrap.querySelector(".rc-update-svg-alert");
+
+  let pendingServerVersion="";
+  let activeRequestId="";
+  let currentMode="idle"; // idle | prompt | updating | success | error
+  let updateInProgress=false;
+  let dismissedForSession=false;
+  let closeTimer=null;
+  let stallTimer=null;
+  let countdownTimer=null;
+  let primaryActionHandler=null;
+  let deferredCheckTimer=null;
+  let launchCheckStarted=false;
+
+  function storageGet(key){
+    try{return localStorage.getItem(key);}catch(_){return null;}
+  }
+  function storageSet(key,value){
+    try{localStorage.setItem(key,value);}catch(_){}
+  }
+
+  function parseVersionParts(raw){
+    const text=String(raw||"").trim().replace(/^v/i,"");
+    if(!/^\d+(?:\.\d+)*$/.test(text))return null;
+    return text.split(".").map(part=>Number(part));
+  }
+
+  function compareVersions(serverVer,installedVer){
+    const a=parseVersionParts(serverVer);
+    const b=parseVersionParts(installedVer);
+    if(!a||!b)return 0;
+    const maxLen=Math.max(a.length,b.length);
+    for(let i=0;i<maxLen;i++){
+      const av=a[i]||0;
+      const bv=b[i]||0;
+      if(av>bv)return 1;
+      if(av<bv)return -1;
+    }
+    return 0;
+  }
+
+  function setIconState(kind){
+    iconWrap.classList.remove("is-updating","is-success","is-error");
+    if(svgSpark)svgSpark.hidden=kind!=="default"&&kind!=="updating";
+    if(svgCheck)svgCheck.hidden=kind!=="success";
+    if(svgAlert)svgAlert.hidden=kind!=="error";
+    if(kind==="updating")iconWrap.classList.add("is-updating");
+    if(kind==="success")iconWrap.classList.add("is-success");
+    if(kind==="error")iconWrap.classList.add("is-error");
+  }
+
+  function suppressPwaInstallPopup(){
+    const pwaOverlay=document.getElementById("rc-pwa-overlay");
+    if(pwaOverlay&&!pwaOverlay.hidden){
+      pwaOverlay.classList.remove("rc-pwa-visible");
+      pwaOverlay.hidden=true;
+    }
+  }
+
+  function showOverlay(){
+    if(closeTimer){clearTimeout(closeTimer);closeTimer=null;}
+    suppressPwaInstallPopup();
+    overlay.hidden=false;
+    window.requestAnimationFrame(()=>overlay.classList.add("rc-update-visible"));
+  }
+
+  function hideOverlay(){
+    if(overlay.hidden)return;
+    overlay.classList.remove("rc-update-visible");
+    if(closeTimer)clearTimeout(closeTimer);
+    closeTimer=window.setTimeout(()=>{
+      overlay.hidden=true;
+      closeTimer=null;
+    },250);
+  }
+
+  function clearStallTimer(){
+    if(stallTimer){clearTimeout(stallTimer);stallTimer=null;}
+  }
+
+  function resetStallTimer(){
+    clearStallTimer();
+    stallTimer=window.setTimeout(()=>{
+      if(!updateInProgress)return;
+      finishWithError("download_failed");
+    },MESSAGE_TIMEOUT_MS);
+  }
+
+  function clearCountdown(){
+    if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
+  }
+
+  function isBlockedByExistingUi(){
+    const lockActive=document.body.classList.contains("verification-is-locked");
+    const sideDrawer=document.getElementById("side-drawer");
+    const drawerIsOpen=!!(sideDrawer&&sideDrawer.classList.contains("open"));
+    return lockActive||drawerIsOpen;
+  }
+
+  function renderPromptState(){
+    currentMode="prompt";
+    setIconState("default");
+    titleEl.textContent="नया अपडेट उपलब्ध है!";
+    descEl.textContent="Rainbow Classes का नया और बेहतर संस्करण तैयार है। नए सुधार पाने के लिए अभी अपडेट करें।";
+    noticeEl.hidden=true;
+    progressWrap.hidden=true;
+    countdownWrap.hidden=true;
+    actionsWrap.hidden=false;
+    primaryBtn.disabled=false;
+    primaryBtn.textContent="अभी अपडेट करें";
+    secondaryBtn.hidden=false;
+    secondaryBtn.textContent="बाद में";
+    primaryActionHandler=startAppUpdate;
+    showOverlay();
+  }
+
+  function renderUpdatingState(){
+    currentMode="updating";
+    setIconState("updating");
+    titleEl.textContent="Rainbow Classes अपडेट हो रहा है";
+    descEl.textContent="आपका ऐप नए संस्करण के लिए तैयार किया जा रहा है। कृपया थोड़ी देर प्रतीक्षा करें।";
+    noticeEl.hidden=false;
+    progressWrap.hidden=false;
+    countdownWrap.hidden=true;
+    actionsWrap.hidden=true;
+    primaryBtn.disabled=true;
+
+    // Start in honest indeterminate state until real byte headers arrive
+    progressBar.classList.add("is-indeterminate");
+    progressBar.removeAttribute("aria-valuenow");
+    progressFill.style.width="42%";
+    progressLabel.textContent="तैयारी जारी है...";
+    progressPercent.hidden=true;
+    showOverlay();
+  }
+
+  function updateProgressUi(mode,percent){
+    if(currentMode!=="updating")return;
+    if(mode==="determinate"&&typeof percent==="number"&&Number.isFinite(percent)){
+      const safePct=Math.max(0,Math.min(100,Math.floor(percent)));
+      progressBar.classList.remove("is-indeterminate");
+      progressBar.setAttribute("aria-valuenow",String(safePct));
+      progressFill.style.width=`${safePct}%`;
+      progressLabel.textContent="आपका ऐप तैयार हो रहा है...";
+      progressPercent.hidden=false;
+      progressPercent.textContent=`${safePct}%`;
+    }else{
+      progressBar.classList.add("is-indeterminate");
+      progressBar.removeAttribute("aria-valuenow");
+      progressFill.style.width="42%";
+      progressLabel.textContent="तैयारी जारी है...";
+      progressPercent.hidden=true;
+    }
+  }
+
+  function renderSuccessAndReload(version){
+    clearStallTimer();
+    clearCountdown();
+    updateInProgress=false;
+    activeRequestId="";
+    currentMode="success";
+
+    if(version){
+      storageSet(APP_VERSION_KEY,version);
+    }
+
+    setIconState("success");
+    titleEl.textContent="नया अपडेट तैयार है!";
+    descEl.textContent="आपका ऐप सफलतापूर्वक नए संस्करण पर अपडेट हो गया है।";
+    noticeEl.hidden=true;
+    progressWrap.hidden=true;
+    actionsWrap.hidden=true;
+    countdownWrap.hidden=false;
+
+    let remaining=COUNTDOWN_SECONDS;
+    countdownNum.textContent=String(remaining);
+    showOverlay();
+
+    countdownTimer=window.setInterval(()=>{
+      remaining-=1;
+      if(remaining<=0){
+        clearCountdown();
+        countdownNum.textContent="0";
+        window.location.reload();
+        return;
+      }
+      countdownNum.textContent=String(remaining);
+    },1000);
+  }
+
+  function finishWithError(reason){
+    clearStallTimer();
+    clearCountdown();
+    updateInProgress=false;
+    activeRequestId="";
+    currentMode="error";
+
+    setIconState("error");
+    noticeEl.hidden=true;
+    progressWrap.hidden=true;
+    countdownWrap.hidden=true;
+    actionsWrap.hidden=false;
+    primaryBtn.disabled=false;
+
+    if(reason==="offline"){
+      titleEl.textContent="इंटरनेट कनेक्शन उपलब्ध नहीं है";
+      descEl.textContent="कृपया अपना इंटरनेट कनेक्शन जाँचें और दोबारा कोशिश करें।";
+      primaryBtn.textContent="फिर से कोशिश करें";
+      secondaryBtn.hidden=false;
+      secondaryBtn.textContent="बाद में";
+      primaryActionHandler=startAppUpdate;
+    }else if(reason==="activation_failed"||reason==="unavailable"){
+      titleEl.textContent="ऐप अभी अपडेट नहीं हो सका";
+      descEl.textContent="आपका मौजूदा ऐप सुरक्षित है। कृपया बाद में प्रयास करें।";
+      primaryBtn.textContent="ठीक है";
+      secondaryBtn.hidden=true;
+      primaryActionHandler=()=>{
+        dismissedForSession=true;
+        currentMode="idle";
+        hideOverlay();
+      };
+    }else{
+      titleEl.textContent="अपडेट पूरा नहीं हो पाया";
+      descEl.textContent="कृपया कुछ देर बाद दोबारा कोशिश करें।";
+      primaryBtn.textContent="दोबारा कोशिश करें";
+      secondaryBtn.hidden=false;
+      secondaryBtn.textContent="बाद में";
+      primaryActionHandler=startAppUpdate;
+    }
+
+    showOverlay();
+  }
+
+  async function getTargetServiceWorker(){
+    if(!("serviceWorker" in navigator))return null;
+    if(navigator.serviceWorker.controller){
+      return navigator.serviceWorker.controller;
+    }
+    try{
+      const timeout=new Promise(resolve=>window.setTimeout(()=>resolve(null),5000));
+      const reg=await Promise.race([navigator.serviceWorker.ready,timeout]);
+      if(!reg)return null;
+      return reg.active||navigator.serviceWorker.controller||null;
+    }catch(_){
+      return null;
+    }
+  }
+
+  function requestActiveVersionFromSw(worker){
+    if(!worker)return Promise.resolve("");
+    return new Promise(resolve=>{
+      const reqId=`ver-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+      let settled=false;
+
+      const done=value=>{
+        if(settled)return;
+        settled=true;
+        window.clearTimeout(timer);
+        navigator.serviceWorker.removeEventListener("message",onMessage);
+        resolve(value||"");
+      };
+
+      const onMessage=event=>{
+        const data=event.data;
+        if(data&&data.type==="ACTIVE_VERSION_INFO"&&data.requestId===reqId){
+          done(typeof data.activeVersion==="string"?data.activeVersion:"");
+        }
+      };
+
+      const timer=window.setTimeout(()=>done(""),INFO_TIMEOUT_MS);
+      navigator.serviceWorker.addEventListener("message",onMessage);
+      try{
+        worker.postMessage({type:"GET_ACTIVE_VERSION",requestId:reqId});
+      }catch(_){
+        done("");
+      }
+    });
+  }
+
+  function notifySwClientLifecycle(worker){
+    if(!worker)return;
+    try{worker.postMessage({type:"REGISTER_CLIENT"});}catch(_){}
+    try{worker.postMessage({type:"CLEANUP_OLD_CACHES"});}catch(_){}
+  }
+
+  // Single message listener for all update lifecycle messages
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("message",event=>{
+      const data=event.data;
+      if(!data||typeof data!=="object")return;
+      if(!activeRequestId||data.requestId!==activeRequestId)return;
+
+      if(data.type==="UPDATE_STARTED"){
+        resetStallTimer();
+        return;
+      }
+      if(data.type==="UPDATE_PROGRESS"){
+        resetStallTimer();
+        updateProgressUi(data.mode,data.percent);
+        return;
+      }
+      if(data.type==="UPDATE_COMPLETE"){
+        renderSuccessAndReload(data.version||pendingServerVersion);
+        return;
+      }
+      if(data.type==="UPDATE_FAILED"){
+        finishWithError(data.reason||"download_failed");
+        return;
+      }
+      if(data.type==="UPDATE_BUSY"){
+        finishWithError("download_failed");
+      }
+    });
+  }
+
+  async function startAppUpdate(){
+    if(updateInProgress||!pendingServerVersion)return;
+
+    if(!navigator.onLine){
+      finishWithError("offline");
+      return;
+    }
+
+    updateInProgress=true;
+    renderUpdatingState();
+
+    const worker=await getTargetServiceWorker();
+    if(!worker){
+      finishWithError("unavailable");
+      return;
+    }
+
+    activeRequestId=`upd-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+    resetStallTimer();
+
+    try{
+      worker.postMessage({
+        type:"START_UPDATE",
+        requestId:activeRequestId,
+        version:pendingServerVersion
+      });
+    }catch(_){
+      finishWithError("unavailable");
+    }
+  }
+
+  primaryBtn.addEventListener("click",()=>{
+    if(typeof primaryActionHandler==="function"){
+      primaryActionHandler();
+    }
+  });
+
+  secondaryBtn.addEventListener("click",()=>{
+    if(updateInProgress)return;
+    dismissedForSession=true;
+    currentMode="idle";
+    hideOverlay();
+  });
+
+  function schedulePromptDisplay(){
+    if(dismissedForSession||updateInProgress)return;
+    if(isBlockedByExistingUi()){
+      if(deferredCheckTimer)clearTimeout(deferredCheckTimer);
+      deferredCheckTimer=window.setTimeout(schedulePromptDisplay,1500);
+      return;
+    }
+    renderPromptState();
+  }
+
+  async function fetchServerVersion(){
+    const response=await fetch(`${VERSION_ENDPOINT}?t=${Date.now()}`,{
+      method:"GET",
+      cache:"no-store",
+      credentials:"same-origin"
+    });
+    if(!response.ok)return "";
+    const data=await response.json();
+    if(!data||typeof data.version!=="string")return "";
+    return parseVersionParts(data.version)?data.version.trim():"";
+  }
+
+  async function checkForUpdateOnFreshLaunch(){
+    if(launchCheckStarted)return;
+    launchCheckStarted=true;
+
+    const worker=await getTargetServiceWorker();
+    if(worker){
+      notifySwClientLifecycle(worker);
+    }
+
+    // Read current installed version; sync silently if SW already committed a newer cache
+    let installedVersion=(storageGet(APP_VERSION_KEY)||"").trim();
+    if(worker){
+      const activeSwVersion=(await requestActiveVersionFromSw(worker)).trim();
+      if(activeSwVersion&&parseVersionParts(activeSwVersion)){
+        if(!installedVersion||compareVersions(activeSwVersion,installedVersion)>0){
+          installedVersion=activeSwVersion;
+          storageSet(APP_VERSION_KEY,activeSwVersion);
+        }
+      }
+    }
+
+    if(!navigator.onLine)return;
+
+    let serverVersion="";
+    try{
+      serverVersion=await fetchServerVersion();
+    }catch(_){
+      return;
+    }
+    if(!serverVersion)return;
+
+    // First-time launch: store baseline silently with no popup
+    if(!installedVersion){
+      storageSet(APP_VERSION_KEY,serverVersion);
+      return;
+    }
+
+    // Subsequent fresh launch: prompt strictly when server version is newer
+    if(compareVersions(serverVersion,installedVersion)>0){
+      pendingServerVersion=serverVersion;
+      schedulePromptDisplay();
+    }
+  }
+
+  // Run strictly ONCE per fresh app launch (no polling, no mid-session re-checks)
+  if(document.readyState==="complete"){
+    window.setTimeout(checkForUpdateOnFreshLaunch,900);
+  }else{
+    window.addEventListener("load",()=>window.setTimeout(checkForUpdateOnFreshLaunch,900),{once:true});
+  }
+})();
+
