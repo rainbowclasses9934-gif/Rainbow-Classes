@@ -605,3 +605,370 @@ body.verification-is-locked{
   }
 }
 
+/* ==========================================
+   RAINBOW CLASSES — STUDENT VERIFICATION UI
+   Scoped solely to the new Welcome & ID Entry screens
+   ========================================== */
+body.rc-auth-screen-active{
+  overflow:hidden!important;
+  overscroll-behavior:none;
+}
+body.rc-auth-screen-active #app-header,
+body.rc-auth-screen-active .page,
+body.rc-auth-screen-active #home-bottom-dock{
+  visibility:hidden;
+  pointer-events:none;
+}
+.rc-auth-gate{
+  position:fixed;
+  inset:0;
+  z-index:85;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:100vh;
+  min-height:100dvh;
+  padding:
+    calc(20px + env(safe-area-inset-top,0px))
+    calc(18px + env(safe-area-inset-right,0px))
+    calc(24px + env(safe-area-inset-bottom,0px))
+    calc(18px + env(safe-area-inset-left,0px));
+  overflow-y:auto;
+  background:#f8faff;
+  color:#111827;
+}
+.rc-auth-gate[hidden]{
+  display:none!important;
+}
+.rc-auth-backdrop{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 12% 10%,rgba(29,95,208,.09) 0%,transparent 42%),
+    radial-gradient(circle at 88% 88%,rgba(37,99,235,.07) 0%,transparent 44%),
+    linear-gradient(180deg,#ffffff 0%,#f4f7fc 100%);
+}
+.rc-auth-shell{
+  position:relative;
+  z-index:1;
+  width:min(100%,440px);
+  margin:auto;
+}
+.rc-auth-card{
+  width:100%;
+  padding:clamp(28px,6vw,40px) clamp(22px,5vw,34px) clamp(26px,5vw,34px);
+  border:1px solid #e4eaf3;
+  border-radius:24px;
+  background:#ffffff;
+  box-shadow:0 20px 54px rgba(15,23,42,.08),0 2px 10px rgba(15,23,42,.04);
+  animation:rcAuthFadeIn .22s cubic-bezier(.16,1,.3,1);
+}
+.rc-auth-card[hidden]{
+  display:none!important;
+}
+@keyframes rcAuthFadeIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.rc-auth-welcome{
+  text-align:center;
+}
+.rc-auth-logo-wrap{
+  width:84px;
+  height:84px;
+  margin:0 auto 20px;
+  display:grid;
+  place-items:center;
+  border:1px solid #e6ecf5;
+  border-radius:22px;
+  background:#ffffff;
+  box-shadow:0 8px 22px rgba(29,95,208,.09);
+}
+.rc-auth-logo-sm{
+  width:56px;
+  height:56px;
+  margin:0;
+  flex:0 0 56px;
+  border-radius:16px;
+}
+.rc-auth-logo{
+  display:block;
+  width:76%;
+  height:76%;
+  object-fit:contain;
+}
+.rc-auth-logo[hidden]{
+  display:none!important;
+}
+.rc-auth-logo-fallback{
+  width:46%;
+  height:46%;
+  color:#1d5fd0;
+}
+.rc-auth-logo-fallback[hidden]{
+  display:none!important;
+}
+.rc-auth-eyebrow{
+  margin:0 0 8px;
+  color:#5b6b84;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:1.4px;
+  line-height:1.3;
+}
+.rc-auth-eyebrow-left{
+  margin-bottom:3px;
+  text-align:left;
+}
+.rc-auth-title{
+  margin:0;
+  color:#0f172a;
+  font-size:clamp(26px,6.4vw,32px);
+  font-weight:800;
+  line-height:1.18;
+  letter-spacing:-.6px;
+  text-wrap:balance;
+}
+.rc-auth-title-left{
+  font-size:clamp(21px,5vw,25px);
+  text-align:left;
+  letter-spacing:-.45px;
+}
+.rc-auth-subtitle{
+  margin:6px 0 0;
+  color:#1d5fd0;
+  font-size:15px;
+  font-weight:700;
+  line-height:1.35;
+}
+.rc-auth-copy{
+  margin:14px auto 24px;
+  max-width:34ch;
+  color:#526074;
+  font-size:14.5px;
+  line-height:1.65;
+}
+.rc-auth-copy-left{
+  margin:14px 0 22px;
+  max-width:none;
+  text-align:left;
+}
+.rc-auth-welcome-note{
+  margin:0 0 18px;
+  padding:11px 13px;
+  border:1px solid #fecaca;
+  border-radius:12px;
+  background:#fef2f2;
+  color:#991b1b;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.5;
+  text-align:left;
+}
+.rc-auth-welcome-note[hidden]{
+  display:none!important;
+}
+.rc-auth-entry-top{
+  display:flex;
+  align-items:center;
+  margin:-6px 0 18px -6px;
+}
+.rc-auth-back-btn{
+  appearance:none;
+  min-height:44px;
+  padding:8px 12px 8px 6px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:#334155;
+  font-size:14px;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  cursor:pointer;
+  transition:background-color .15s ease,color .15s ease;
+}
+.rc-auth-back-btn:hover{
+  background:#f1f5f9;
+  color:#0f172a;
+}
+.rc-auth-back-btn:active{
+  background:#e2e8f0;
+}
+.rc-auth-back-btn svg{
+  width:20px;
+  height:20px;
+  display:block;
+}
+.rc-auth-brand-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.rc-auth-form{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.rc-auth-label{
+  color:#1e293b;
+  font-size:13.5px;
+  font-weight:700;
+  text-align:left;
+}
+.rc-auth-input{
+  width:100%;
+  height:50px;
+  padding:0 14px;
+  border:1px solid #cbd5e1;
+  border-radius:12px;
+  background:#ffffff;
+  color:#0f172a;
+  font-size:15px;
+  font-weight:500;
+  outline:none;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.rc-auth-input::placeholder{
+  color:#8593a7;
+}
+.rc-auth-input:focus{
+  border-color:#1d5fd0;
+  box-shadow:0 0 0 3px rgba(29,95,208,.14);
+}
+.rc-auth-primary-btn{
+  appearance:none;
+  width:100%;
+  min-height:50px;
+  margin-top:6px;
+  padding:12px 20px;
+  border:0;
+  border-radius:12px;
+  background:#1d5fd0;
+  color:#ffffff;
+  font-size:15px;
+  font-weight:700;
+  letter-spacing:.15px;
+  cursor:pointer;
+  box-shadow:0 8px 18px rgba(29,95,208,.22);
+  transition:transform .14s ease,background-color .16s ease,opacity .16s ease;
+}
+.rc-auth-primary-btn:hover{
+  background:#174fb0;
+}
+.rc-auth-primary-btn:active{
+  transform:scale(.985);
+}
+.rc-auth-primary-btn:disabled{
+  opacity:.65;
+  cursor:wait;
+}
+.rc-auth-primary-btn:focus-visible,
+.rc-auth-back-btn:focus-visible{
+  outline:2px solid #1d5fd0;
+  outline-offset:3px;
+}
+.rc-auth-feedback{
+  min-height:20px;
+  margin:4px 0 0;
+  color:#526074;
+  font-size:13px;
+  font-weight:500;
+  line-height:1.5;
+  text-align:left;
+}
+.rc-auth-feedback:empty{
+  min-height:0;
+  margin:0;
+}
+.rc-auth-feedback.is-error{
+  padding:10px 12px;
+  border:1px solid #fecaca;
+  border-radius:10px;
+  background:#fef2f2;
+  color:#991b1b;
+}
+.rc-auth-feedback.is-loading{
+  color:#1d5fd0;
+  font-weight:600;
+}
+.rc-auth-success{
+  text-align:center;
+  padding-top:6px;
+}
+.rc-auth-success[hidden]{
+  display:none!important;
+}
+.rc-auth-success-icon{
+  width:72px;
+  height:72px;
+  margin:0 auto 18px;
+  display:grid;
+  place-items:center;
+  border:1px solid #bbf7d0;
+  border-radius:20px;
+  background:#f0fdf4;
+  color:#15803d;
+}
+.rc-auth-success-icon svg{
+  width:34px;
+  height:34px;
+}
+.rc-auth-success-eyebrow{
+  color:#15803d;
+  margin-bottom:6px;
+}
+.rc-auth-success-title{
+  margin:0;
+  color:#0f172a;
+  font-size:clamp(22px,5.4vw,26px);
+  font-weight:800;
+  line-height:1.25;
+  letter-spacing:-.45px;
+}
+.rc-auth-student-name{
+  margin:14px 0 4px;
+  color:#111827;
+  font-size:clamp(20px,5vw,24px);
+  font-weight:800;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.rc-auth-student-id{
+  margin:0 0 24px;
+  color:#5b6b84;
+  font-size:13.5px;
+  font-weight:500;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.rc-auth-open-home-btn{
+  margin-top:0;
+}
+@media(max-width:360px){
+  .rc-auth-gate{
+    padding-left:14px;
+    padding-right:14px;
+  }
+  .rc-auth-card{
+    padding:24px 18px 22px;
+    border-radius:20px;
+  }
+  .rc-auth-logo-wrap{
+    width:74px;
+    height:74px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .rc-auth-card,
+  .rc-auth-primary-btn,
+  .rc-auth-back-btn,
+  .rc-auth-input{
+    animation:none!important;
+    transition:none!important;
+  }
+}
+

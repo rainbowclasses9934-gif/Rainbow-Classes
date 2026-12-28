@@ -12,6 +12,78 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- New Student Verification Onboarding (100% English UI) -->
+  <section class="rc-auth-gate" id="rc-auth-gate" hidden aria-label="Student Verification">
+    <div class="rc-auth-backdrop" aria-hidden="true"></div>
+    <div class="rc-auth-shell">
+      <!-- Screen 1: Welcome Page -->
+      <div class="rc-auth-card rc-auth-welcome" id="rc-auth-welcome-screen" role="region" aria-labelledby="rc-auth-welcome-title">
+        <div class="rc-auth-logo-wrap">
+          <img src="icons/rainbowclasses.png" alt="Rainbow Classes logo" class="rc-auth-logo" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+          <svg class="rc-auth-logo-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M12 3 4.8 6v5.2c0 4.5 3 7.7 7.2 9.8 4.2-2.1 7.2-5.3 7.2-9.8V6L12 3Z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <p class="rc-auth-eyebrow">RAINBOW CLASSES</p>
+        <h1 class="rc-auth-title" id="rc-auth-welcome-title">Welcome</h1>
+        <p class="rc-auth-subtitle">Student Verification</p>
+        <p class="rc-auth-copy">Verify your Student ID to access your classes, DPPs, quizzes, and study resources.</p>
+        <p class="rc-auth-welcome-note" id="rc-auth-welcome-note" role="status" aria-live="polite" hidden></p>
+        <button class="rc-auth-primary-btn" id="rc-auth-start-btn" type="button">Student Verify</button>
+      </div>
+
+      <!-- Screen 2: Student ID Entry & Verification Page -->
+      <div class="rc-auth-card rc-auth-entry" id="rc-auth-entry-screen" hidden role="region" aria-labelledby="rc-auth-entry-title">
+        <div class="rc-auth-entry-top">
+          <button class="rc-auth-back-btn" id="rc-auth-back-btn" type="button" aria-label="Back to Welcome">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+            <span>Back</span>
+          </button>
+        </div>
+
+        <div id="rc-auth-form-wrap">
+          <div class="rc-auth-brand-row">
+            <div class="rc-auth-logo-wrap rc-auth-logo-sm">
+              <img src="icons/rainbowclasses.png" alt="Rainbow Classes logo" class="rc-auth-logo" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+              <svg class="rc-auth-logo-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                <path d="M12 3 4.8 6v5.2c0 4.5 3 7.7 7.2 9.8 4.2-2.1 7.2-5.3 7.2-9.8V6L12 3Z"/>
+              </svg>
+            </div>
+            <div>
+              <p class="rc-auth-eyebrow rc-auth-eyebrow-left">RAINBOW CLASSES</p>
+              <h1 class="rc-auth-title rc-auth-title-left" id="rc-auth-entry-title">Student Verification</h1>
+            </div>
+          </div>
+
+          <p class="rc-auth-copy rc-auth-copy-left">Enter your registered Student ID to continue to your dashboard.</p>
+
+          <form class="rc-auth-form" id="rc-auth-form" novalidate>
+            <label class="rc-auth-label" for="rc-auth-id-input">Enter Student ID</label>
+            <input class="rc-auth-input" id="rc-auth-id-input" name="student-id" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type your Student ID" maxlength="80" required>
+            <button class="rc-auth-primary-btn" id="rc-auth-submit-btn" type="submit">Verify</button>
+            <p class="rc-auth-feedback" id="rc-auth-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="rc-auth-success" id="rc-auth-success" hidden>
+          <div class="rc-auth-success-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6 9 17l-5-5"/>
+            </svg>
+          </div>
+          <p class="rc-auth-eyebrow rc-auth-success-eyebrow">VERIFICATION SUCCESSFUL</p>
+          <h2 class="rc-auth-success-title">Welcome Back</h2>
+          <p class="rc-auth-student-name" id="rc-auth-student-name"></p>
+          <p class="rc-auth-student-id" id="rc-auth-student-id-text"></p>
+          <button class="rc-auth-primary-btn rc-auth-open-home-btn" id="rc-auth-open-home-btn" type="button">Open Home</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <header class="topbar" id="app-header">
     <button class="brand brand-home" id="drawer-open" type="button" aria-label="Open student name panel">
       <img src="icons/rainbowclasses.png" alt="" class="brand-logo" onerror="this.style.display='none'">

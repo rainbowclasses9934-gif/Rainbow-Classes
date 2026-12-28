@@ -93,7 +93,6 @@ function scheduleVerificationExpiry(){
   verificationExpiryTimer=window.setTimeout(()=>{
     if(!studentVerificationExpired())return;
     if(navigator.onLine)refreshStudentVerification();
-    else showVerificationLock("आपकी 24-hour ID verification अवधि पूरी हो गई है। कृपया इंटरनेट चालू करें।");
   },Math.min(remaining,2147483647));
 }
 
@@ -145,9 +144,8 @@ async function refreshStudentVerification(force=false){
   if(!verifiedStudent?.token)return false;
   if(!force&&!studentVerificationExpired())return true;
 
-  // Do not accept an expired local session when the device is offline.
+  // Preserve saved local session access when offline; re-verify automatically once online.
   if(!navigator.onLine){
-    showVerificationLock("24 घंटे पूरे हो चुके हैं। आपकी ID दोबारा जाँचने के लिए इंटरनेट कनेक्शन आवश्यक है।");
     return false;
   }
 
@@ -185,7 +183,8 @@ async function refreshStudentVerification(force=false){
 
       if([401,403,404].includes(error.status)){
         clearStudentSession();
-        showVerificationLock("यह Student ID अब मान्य नहीं है। कृपया Admin से संपर्क करें या दूसरी वैध ID Verify करें।");
+        hideVerificationLock();
+        openAuthWelcome("Your Student ID session is no longer valid. Please verify again.");
       }else{
         showVerificationLock(
           navigator.onLine
@@ -214,12 +213,10 @@ function restoreStudentSession(){
 
   if(studentVerificationExpired()){
     if(navigator.onLine){
-      // Online: verify in the background; lock only while verification is pending.
+      // Online: verify in the background while guarding protected module clicks until resolved.
       refreshStudentVerification();
-    }else{
-      // Offline: show a clean full-screen lock instead of exposing the Home Screen.
-      showVerificationLock("आपकी 24-hour ID verification अवधि पूरी हो गई है। ऐप जारी रखने के लिए इंटरनेट चालू करें।");
     }
+    // Offline: keep using the existing saved local session until internet returns.
   }
 }
 
@@ -324,22 +321,18 @@ window.addEventListener("online",()=>{
 });
 
 window.addEventListener("offline",()=>{
-  if(verifiedStudent?.token&&studentVerificationExpired()){
-    showVerificationLock("इंटरनेट कनेक्शन बंद है। अपनी ID Verify करने के लिए कृपया इंटरनेट चालू करें।");
-  }
+  // Keep saved local session usable while offline; re-verify automatically when back online.
 });
 
 window.addEventListener("focus",()=>{
-  if(verifiedStudent?.token&&studentVerificationExpired()){
-    if(navigator.onLine)refreshStudentVerification();
-    else showVerificationLock("आपकी 24-hour ID verification अवधि पूरी हो गई है। कृपया इंटरनेट चालू करें।");
+  if(verifiedStudent?.token&&studentVerificationExpired()&&navigator.onLine){
+    refreshStudentVerification();
   }
 });
 
 document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden&&verifiedStudent?.token&&studentVerificationExpired()){
-    if(navigator.onLine)refreshStudentVerification();
-    else showVerificationLock("आपकी 24-hour ID verification अवधि पूरी हो गई है। कृपया इंटरनेट चालू करें।");
+  if(!document.hidden&&verifiedStudent?.token&&studentVerificationExpired()&&navigator.onLine){
+    refreshStudentVerification();
   }
 });
 
@@ -347,8 +340,7 @@ if(verificationRetry){
   verificationRetry.addEventListener("click",()=>{
     if(!verifiedStudent?.token){
       hideVerificationLock();
-      openDrawer();
-      nameFeedback.textContent="कृपया अपनी वैध Student ID Verify करें।";
+      openAuthWelcome("Please verify your Student ID to continue.");
       return;
     }
     if(!navigator.onLine){
@@ -357,6 +349,181 @@ if(verificationRetry){
     }
     refreshStudentVerification(true);
   });
+}
+
+/* ==========================================
+   NEW STUDENT VERIFICATION SCREENS (100% EN)
+   Reuses existing api(), saveStudentSession(),
+   clearStudentSession(), and syncStudentFcmToken()
+   ========================================== */
+const rcAuthGate=document.getElementById("rc-auth-gate");
+const rcAuthWelcomeScreen=document.getElementById("rc-auth-welcome-screen");
+const rcAuthEntryScreen=document.getElementById("rc-auth-entry-screen");
+const rcAuthWelcomeNote=document.getElementById("rc-auth-welcome-note");
+const rcAuthStartBtn=document.getElementById("rc-auth-start-btn");
+const rcAuthBackBtn=document.getElementById("rc-auth-back-btn");
+const rcAuthFormWrap=document.getElementById("rc-auth-form-wrap");
+const rcAuthForm=document.getElementById("rc-auth-form");
+const rcAuthIdInput=document.getElementById("rc-auth-id-input");
+const rcAuthSubmitBtn=document.getElementById("rc-auth-submit-btn");
+const rcAuthFeedback=document.getElementById("rc-auth-feedback");
+const rcAuthSuccess=document.getElementById("rc-auth-success");
+const rcAuthStudentName=document.getElementById("rc-auth-student-name");
+const rcAuthStudentIdText=document.getElementById("rc-auth-student-id-text");
+const rcAuthOpenHomeBtn=document.getElementById("rc-auth-open-home-btn");
+let rcAuthMode="none"; // none | welcome | entry | success
+
+function setAuthFeedback(message,kind=""){
+  if(!rcAuthFeedback)return;
+  rcAuthFeedback.textContent=message||"";
+  rcAuthFeedback.className=kind?`rc-auth-feedback ${kind}`:"rc-auth-feedback";
+}
+
+function toEnglishVerificationError(error){
+  if(!navigator.onLine){
+    return "No internet connection. Please connect to the internet and try again.";
+  }
+  const status=Number(error&&error.status);
+  if(status===400)return "Please enter a valid Student ID.";
+  if(status===401||status===403||status===404){
+    return "Invalid Student ID. Please check your ID and try again.";
+  }
+  if(status===429){
+    return "Too many attempts. Please wait a moment and try again.";
+  }
+  if(status>=500){
+    return "Verification service is temporarily unavailable. Please try again later.";
+  }
+  if(error&&error.name==="TypeError"){
+    return "Network error. Please check your internet connection and try again.";
+  }
+  const rawMessage=String((error&&error.message)||"").trim();
+  const hasNonLatin=/[\u0900-\u097F]/.test(rawMessage);
+  if(rawMessage&&!hasNonLatin&&!/^Request failed/i.test(rawMessage)){
+    return rawMessage;
+  }
+  return "Unable to verify Student ID. Please check your ID and try again.";
+}
+
+function showAuthWelcomeOnly(note=""){
+  if(!rcAuthGate||!rcAuthWelcomeScreen||!rcAuthEntryScreen)return;
+  rcAuthMode="welcome";
+  document.body.classList.add("rc-auth-screen-active");
+  rcAuthGate.hidden=false;
+  rcAuthWelcomeScreen.hidden=false;
+  rcAuthEntryScreen.hidden=true;
+  if(rcAuthWelcomeNote){
+    rcAuthWelcomeNote.textContent=note||"";
+    rcAuthWelcomeNote.hidden=!note;
+  }
+}
+
+function openAuthWelcome(note=""){
+  showAuthWelcomeOnly(note);
+  try{
+    if(history.state&&history.state.rainbowClassesAuthEntry){
+      history.replaceState({rainbowClassesView:"auth-welcome"},"",location.pathname+location.search);
+    }
+  }catch(_){}
+}
+
+function openAuthEntry(){
+  if(!rcAuthGate||!rcAuthWelcomeScreen||!rcAuthEntryScreen)return;
+  rcAuthMode="entry";
+  document.body.classList.add("rc-auth-screen-active");
+  rcAuthGate.hidden=false;
+  rcAuthWelcomeScreen.hidden=true;
+  rcAuthEntryScreen.hidden=false;
+  if(rcAuthFormWrap)rcAuthFormWrap.hidden=false;
+  if(rcAuthSuccess)rcAuthSuccess.hidden=true;
+  if(rcAuthIdInput)rcAuthIdInput.value="";
+  if(rcAuthSubmitBtn)rcAuthSubmitBtn.disabled=false;
+  setAuthFeedback("");
+  try{
+    history.pushState({rainbowClassesAuthEntry:true},"","#student-verify");
+  }catch(_){}
+  window.setTimeout(()=>{
+    try{if(rcAuthIdInput)rcAuthIdInput.focus();}catch(_){}
+  },40);
+}
+
+function openHomeFromAuth(){
+  rcAuthMode="none";
+  if(rcAuthGate)rcAuthGate.hidden=true;
+  if(rcAuthWelcomeNote){
+    rcAuthWelcomeNote.textContent="";
+    rcAuthWelcomeNote.hidden=true;
+  }
+  document.body.classList.remove("rc-auth-screen-active");
+  routeStack=[];
+  showView("home","",false);
+  try{
+    history.replaceState({rainbowClassesView:"home"},"",location.pathname+location.search);
+  }catch(_){}
+  if(typeof window.__rcSchedulePwaPopup==="function"){
+    window.__rcSchedulePwaPopup();
+  }
+}
+
+if(rcAuthStartBtn){
+  rcAuthStartBtn.addEventListener("click",openAuthEntry);
+}
+
+if(rcAuthBackBtn){
+  rcAuthBackBtn.addEventListener("click",()=>{
+    if(history.state&&history.state.rainbowClassesAuthEntry){
+      history.back();
+    }else{
+      showAuthWelcomeOnly();
+    }
+  });
+}
+
+if(rcAuthForm){
+  rcAuthForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const studentId=(rcAuthIdInput&&rcAuthIdInput.value||"").trim();
+    if(!studentId){
+      setAuthFeedback("Please enter your Student ID.","is-error");
+      try{if(rcAuthIdInput)rcAuthIdInput.focus();}catch(_){}
+      return;
+    }
+    if(rcAuthSubmitBtn)rcAuthSubmitBtn.disabled=true;
+    setAuthFeedback("Verifying Student ID...","is-loading");
+    try{
+      const result=await api("/api/student/verify",{method:"POST",data:{studentId}});
+      saveStudentSession({
+        token:result.token,
+        name:result.name,
+        studentId:result.studentId,
+        verifiedAt:Date.now()
+      });
+      hideVerificationLock();
+      setBrandName(result.name);
+      syncStudentFcmToken();
+      rcAuthMode="success";
+      if(rcAuthFormWrap)rcAuthFormWrap.hidden=true;
+      if(rcAuthStudentName)rcAuthStudentName.textContent=result.name||"";
+      if(rcAuthStudentIdText){
+        const verifiedId=result.studentId||studentId;
+        rcAuthStudentIdText.textContent=verifiedId?`Student ID: ${verifiedId}`:"";
+      }
+      if(rcAuthSuccess)rcAuthSuccess.hidden=false;
+      setAuthFeedback("");
+    }catch(error){
+      setAuthFeedback(toEnglishVerificationError(error),"is-error");
+    }finally{
+      if(rcAuthSubmitBtn)rcAuthSubmitBtn.disabled=false;
+    }
+  });
+}
+
+if(rcAuthOpenHomeBtn){
+  rcAuthOpenHomeBtn.addEventListener("click",openHomeFromAuth);
+}
+
+if(!verifiedStudent?.token){
+  openAuthWelcome();
 }
 
 async function loadCatalog(){
@@ -524,12 +691,22 @@ function openModule(name){
   const paths={dpp:"modules/dpp/index.html",community:"modules/community/index.html",quiz:"modules/quiz/index.html"};
   window.location.href=paths[name];
 }
-document.getElementById("home-grid").addEventListener("click",event=>{
+document.getElementById("home-grid").addEventListener("click",async event=>{
   const tile=event.target.closest("[data-action]");if(!tile)return;
   const action=tile.dataset.action;
-  handleHomeAction(action);
+  if(!verifiedStudent?.token){
+    openAuthWelcome("Please verify your Student ID to continue.");
+    return;
+  }
+  if(studentVerificationExpired()&&navigator.onLine){
+    const verified=await refreshStudentVerification();
+    if(!verified||!verifiedStudent?.token)return;
+  }
+  runHomeAction(action);
 });
 window.addEventListener("popstate",()=>{
+  if(rcAuthMode==="entry"){showAuthWelcomeOnly();return;}
+  if(rcAuthMode==="success"){openHomeFromAuth();return;}
   if(adminLoginOpen){closeAdminLogin();return;}
   if(drawerOpen){closeDrawer();return;}
   if(routeStack.length)goBack();
@@ -902,6 +1079,12 @@ initializeBanners();
     const dismissedAt=Number(storageGet(PWA_DISMISS_KEY)||0);
     if(dismissedAt&&Date.now()-dismissedAt<PWA_COOLDOWN)return;
 
+    // Never show on the Welcome or Student ID Entry screens.
+    if(document.body.classList.contains("rc-auth-screen-active")||
+       !views.home||!views.home.classList.contains("active")){
+      return;
+    }
+
     // Do not cover an active student drawer or the mandatory verification lock.
     if(document.body.classList.contains("verification-is-locked")||
        (drawer&&drawer.classList.contains("open"))){
@@ -990,11 +1173,25 @@ initializeBanners();
     }
   }
 
-  // Delay the invitation until the existing Home Screen has had time to render.
+  let showPopupTimer=null;
+  function schedulePopupOnHome(delayMs=1300){
+    if(popupOpened||isInstalledApp())return;
+    if(storageGet(PWA_INSTALLED_KEY)==="1")return;
+    if(document.body.classList.contains("rc-auth-screen-active"))return;
+    if(!views.home||!views.home.classList.contains("active"))return;
+    if(showPopupTimer)clearTimeout(showPopupTimer);
+    showPopupTimer=window.setTimeout(()=>{
+      showPopupTimer=null;
+      showPopup();
+    },delayMs);
+  }
+  window.__rcSchedulePwaPopup=schedulePopupOnHome;
+
+  // Delay the invitation until the real Home Screen is visible.
   if(document.readyState==="complete"){
-    window.setTimeout(showPopup,1300);
+    schedulePopupOnHome(1300);
   }else{
-    window.addEventListener("load",()=>window.setTimeout(showPopup,900),{once:true});
+    window.addEventListener("load",()=>schedulePopupOnHome(1300),{once:true});
   }
 })();
 
@@ -1129,10 +1326,11 @@ initializeBanners();
   }
 
   function isBlockedByExistingUi(){
+    const authActive=document.body.classList.contains("rc-auth-screen-active");
     const lockActive=document.body.classList.contains("verification-is-locked");
     const sideDrawer=document.getElementById("side-drawer");
     const drawerIsOpen=!!(sideDrawer&&sideDrawer.classList.contains("open"));
-    return lockActive||drawerIsOpen;
+    return authActive||lockActive||drawerIsOpen;
   }
 
   function renderPromptState(){
