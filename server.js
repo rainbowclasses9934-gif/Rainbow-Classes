@@ -14,9 +14,15 @@ app.use(
     dotfiles: "ignore",
     index: "index.html",
     setHeaders: (res, filePath) => {
-      if (filePath.endsWith("sw.js")) {
+      if (filePath.endsWith("sw.js") && path.basename(filePath) === "sw.js") {
         res.setHeader("Service-Worker-Allowed", "/");
-        res.setHeader("Cache-Control", "no-cache");
+        res.setHeader("Cache-Control", "no-cache, must-revalidate");
+      } else if (path.basename(filePath) === "firebase-messaging-sw.js") {
+        res.setHeader("Cache-Control", "no-cache, must-revalidate");
+      } else if (path.basename(filePath) === "app-version.json") {
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        res.setHeader("Pragma", "no-cache");
+        res.setHeader("Expires", "0");
       } else if (filePath.endsWith("manifest.json")) {
         res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
       }

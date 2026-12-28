@@ -627,6 +627,10 @@ document.getElementById("header-more").addEventListener("click",event=>{
 });
 document.addEventListener("click",event=>{if(!adminMenu.contains(event.target)&&event.target!==document.getElementById("header-more"))adminMenu.hidden=true;});
 document.getElementById("admin-menu-login").addEventListener("click",()=>{adminMenu.hidden=true;showAdminLogin();});
+const drawerLogoAdmin=document.getElementById("drawer-logo-admin");
+if(drawerLogoAdmin){
+  drawerLogoAdmin.addEventListener("click",()=>{closeDrawer();showAdminLogin();});
+}
 function showAdminLogin(){
   if(adminLoginOpen)return;
   adminLoginOpen=true;
