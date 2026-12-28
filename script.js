@@ -3,11 +3,9 @@ const brandLabel=document.getElementById("brand-label");
 const innerNav=document.getElementById("inner-nav");
 const innerTitle=document.getElementById("inner-title");
 const headerBack=document.getElementById("header-back");
-const notificationButton=document.getElementById("notification-button");
 const bottomDock=document.getElementById("home-bottom-dock");
 const adminBrand=document.getElementById("admin-brand");
 const adminBrandLabel=document.getElementById("admin-brand-label");
-const headerActions=document.getElementById("home-header-actions");
 const views={
   home:document.getElementById("home-view"),
   subjects:document.getElementById("subject-view"),
@@ -41,7 +39,6 @@ const bannerTrack=document.getElementById("banner-track");
 const API_BASE="https://rainbow-classes-api.rainbowclasses9934.workers.dev";
 const continueButton=document.getElementById("student-continue");
 const drawerHeading=document.getElementById("drawer-heading");
-const adminMenu=document.getElementById("admin-menu");
 const adminPanel=document.getElementById("admin-panel");
 const adminScrim=document.getElementById("admin-scrim");
 let verifiedStudent=null, pendingAction=null, adminToken="", adminDisplayName="";
@@ -320,7 +317,6 @@ if(verifiedStudent?.token&&typeof Notification!=="undefined"&&Notification.permi
   }
 }
 
-notificationButton.hidden=false;
 bottomDock.hidden=!views.home.classList.contains("active");
 
 window.addEventListener("online",()=>{
@@ -391,10 +387,7 @@ function showView(view,title,remember=true){
     adminBrandLabel.textContent=adminDisplayName?`Hi, ${adminDisplayName}`:"Hi, Admin";
   }
   innerNav.hidden=onHome||onAdminDash;
-  if(headerActions)headerActions.hidden=onAdmin;
-  notificationButton.hidden=onAdmin;
   bottomDock.hidden=!onHome;
-  if(adminMenu)adminMenu.hidden=true;
   if(!onHome&&!onAdminDash)innerTitle.textContent=title||"";
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -622,11 +615,6 @@ document.getElementById("dock-home").addEventListener("click",returnToHome);
 ["dock-progress","dock-downloads","dock-profile"].forEach(id=>{
   document.getElementById(id).addEventListener("click",event=>addTapFeedback(event.currentTarget));
 });
-document.getElementById("header-more").addEventListener("click",event=>{
-  event.stopPropagation();adminMenu.hidden=!adminMenu.hidden;
-});
-document.addEventListener("click",event=>{if(!adminMenu.contains(event.target)&&event.target!==document.getElementById("header-more"))adminMenu.hidden=true;});
-document.getElementById("admin-menu-login").addEventListener("click",()=>{adminMenu.hidden=true;showAdminLogin();});
 const drawerLogoAdmin=document.getElementById("drawer-logo-admin");
 if(drawerLogoAdmin){
   drawerLogoAdmin.addEventListener("click",()=>{closeDrawer();showAdminLogin();});
