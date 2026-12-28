@@ -606,92 +606,138 @@ body.verification-is-locked{
 }
 
 /* ==========================================
-   RAINBOW CLASSES — STUDENT VERIFICATION UI
-   Scoped solely to the new Welcome & ID Entry screens
+   RAINBOW CLASSES — HEADER NOTIFICATION ICON,
+   TOAST & TOP-ALIGNED VERIFICATION SCREENS
    ========================================== */
-body.rc-auth-screen-active{
-  overflow:hidden!important;
-  overscroll-behavior:none;
+.header-notif-btn{
+  appearance:none;
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  padding:8px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .14s ease,background-color .15s ease;
 }
-body.rc-auth-screen-active #app-header,
-body.rc-auth-screen-active .page,
-body.rc-auth-screen-active #home-bottom-dock{
-  visibility:hidden;
+.header-notif-btn[hidden]{
+  display:none!important;
+}
+.header-notif-btn img{
+  display:block;
+  width:24px;
+  height:24px;
+  object-fit:contain;
   pointer-events:none;
 }
-.rc-auth-gate{
+.header-notif-btn:hover{
+  background:#f1f5f9;
+}
+.header-notif-btn:active{
+  transform:scale(.93);
+  background:#e2e8f0;
+}
+.header-notif-btn:focus-visible{
+  outline:2px solid #1d5fd0;
+  outline-offset:2px;
+}
+
+.rc-notif-toast{
   position:fixed;
-  inset:0;
-  z-index:85;
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  left:50%;
+  bottom:calc(94px + env(safe-area-inset-bottom,0px));
+  z-index:55;
+  width:min(calc(100vw - 32px),380px);
+  padding:11px 16px;
+  border-radius:12px;
+  background:#0f172a;
+  color:#ffffff;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.45;
+  text-align:center;
+  box-shadow:0 12px 28px rgba(15,23,42,.24);
+  transform:translate(-50%,10px);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease;
+}
+.rc-notif-toast[hidden]{
+  display:none!important;
+}
+.rc-notif-toast.is-visible{
+  opacity:1;
+  transform:translate(-50%,0);
+}
+
+body.rc-auth-screen-active:not(.rc-admin-view-active) .page,
+body.rc-auth-screen-active #home-bottom-dock{
+  display:none!important;
+}
+.rc-auth-gate{
+  position:relative;
   width:100%;
-  min-height:100vh;
-  min-height:100dvh;
+  min-height:calc(100dvh - 52px);
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
   padding:
-    calc(20px + env(safe-area-inset-top,0px))
+    clamp(20px,4vw,36px)
     calc(18px + env(safe-area-inset-right,0px))
-    calc(24px + env(safe-area-inset-bottom,0px))
+    calc(38px + env(safe-area-inset-bottom,0px))
     calc(18px + env(safe-area-inset-left,0px));
-  overflow-y:auto;
-  background:#f8faff;
+  background:
+    radial-gradient(circle at 12% 8%,rgba(29,95,208,.07) 0%,transparent 42%),
+    radial-gradient(circle at 88% 85%,rgba(37,99,235,.06) 0%,transparent 44%),
+    linear-gradient(180deg,#ffffff 0%,#f4f7fc 100%);
   color:#111827;
 }
 .rc-auth-gate[hidden]{
   display:none!important;
 }
-.rc-auth-backdrop{
-  position:fixed;
-  inset:0;
-  pointer-events:none;
-  background:
-    radial-gradient(circle at 12% 10%,rgba(29,95,208,.09) 0%,transparent 42%),
-    radial-gradient(circle at 88% 88%,rgba(37,99,235,.07) 0%,transparent 44%),
-    linear-gradient(180deg,#ffffff 0%,#f4f7fc 100%);
-}
 .rc-auth-shell{
-  position:relative;
-  z-index:1;
   width:min(100%,440px);
-  margin:auto;
 }
 .rc-auth-card{
   width:100%;
-  padding:clamp(28px,6vw,40px) clamp(22px,5vw,34px) clamp(26px,5vw,34px);
+  padding:clamp(26px,5.5vw,34px) clamp(22px,5vw,32px);
   border:1px solid #e4eaf3;
-  border-radius:24px;
+  border-radius:22px;
   background:#ffffff;
-  box-shadow:0 20px 54px rgba(15,23,42,.08),0 2px 10px rgba(15,23,42,.04);
+  box-shadow:0 16px 44px rgba(15,23,42,.07),0 2px 8px rgba(15,23,42,.03);
   animation:rcAuthFadeIn .22s cubic-bezier(.16,1,.3,1);
 }
 .rc-auth-card[hidden]{
   display:none!important;
 }
 @keyframes rcAuthFadeIn{
-  from{opacity:0;transform:translateY(10px)}
+  from{opacity:0;transform:translateY(8px)}
   to{opacity:1;transform:translateY(0)}
 }
 .rc-auth-welcome{
   text-align:center;
 }
 .rc-auth-logo-wrap{
-  width:84px;
-  height:84px;
-  margin:0 auto 20px;
+  width:80px;
+  height:80px;
+  margin:0 auto 18px;
   display:grid;
   place-items:center;
   border:1px solid #e6ecf5;
-  border-radius:22px;
+  border-radius:20px;
   background:#ffffff;
-  box-shadow:0 8px 22px rgba(29,95,208,.09);
+  box-shadow:0 8px 20px rgba(29,95,208,.08);
 }
 .rc-auth-logo-sm{
-  width:56px;
-  height:56px;
+  width:52px;
+  height:52px;
   margin:0;
-  flex:0 0 56px;
-  border-radius:16px;
+  flex:0 0 52px;
+  border-radius:14px;
 }
 .rc-auth-logo{
   display:block;
@@ -711,15 +757,14 @@ body.rc-auth-screen-active #home-bottom-dock{
   display:none!important;
 }
 .rc-auth-eyebrow{
-  margin:0 0 8px;
+  margin:0 0 4px;
   color:#5b6b84;
   font-size:11px;
   font-weight:700;
-  letter-spacing:1.4px;
+  letter-spacing:1.3px;
   line-height:1.3;
 }
 .rc-auth-eyebrow-left{
-  margin-bottom:3px;
   text-align:left;
 }
 .rc-auth-title{
@@ -728,52 +773,92 @@ body.rc-auth-screen-active #home-bottom-dock{
   font-size:clamp(26px,6.4vw,32px);
   font-weight:800;
   line-height:1.18;
-  letter-spacing:-.6px;
+  letter-spacing:-.55px;
   text-wrap:balance;
 }
 .rc-auth-title-left{
-  font-size:clamp(21px,5vw,25px);
+  font-size:clamp(20px,5vw,24px);
   text-align:left;
-  letter-spacing:-.45px;
+  letter-spacing:-.4px;
 }
-.rc-auth-subtitle{
-  margin:6px 0 0;
-  color:#1d5fd0;
-  font-size:15px;
-  font-weight:700;
-  line-height:1.35;
-}
-.rc-auth-copy{
-  margin:14px auto 24px;
-  max-width:34ch;
-  color:#526074;
-  font-size:14.5px;
-  line-height:1.65;
-}
-.rc-auth-copy-left{
-  margin:14px 0 22px;
-  max-width:none;
-  text-align:left;
+.rc-auth-welcome-actions{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  margin-top:24px;
 }
 .rc-auth-welcome-note{
-  margin:0 0 18px;
-  padding:11px 13px;
+  margin:14px 0 0;
+  padding:10px 12px;
   border:1px solid #fecaca;
-  border-radius:12px;
+  border-radius:10px;
   background:#fef2f2;
   color:#991b1b;
   font-size:13px;
   font-weight:600;
-  line-height:1.5;
+  line-height:1.45;
   text-align:left;
 }
 .rc-auth-welcome-note[hidden]{
   display:none!important;
 }
+.rc-auth-install-btn{
+  appearance:none;
+  width:100%;
+  min-height:48px;
+  padding:11px 18px;
+  border:1px solid #cbd9f0;
+  border-radius:12px;
+  background:#f4f8ff;
+  color:#1d5fd0;
+  font-size:14.5px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  cursor:pointer;
+  transition:transform .14s ease,background-color .16s ease,border-color .16s ease;
+}
+.rc-auth-install-btn[hidden]{
+  display:none!important;
+}
+.rc-auth-install-btn svg{
+  width:19px;
+  height:19px;
+  flex:0 0 19px;
+  display:block;
+}
+.rc-auth-install-btn:hover{
+  background:#e9f1ff;
+  border-color:#a8c3ed;
+}
+.rc-auth-install-btn:active{
+  transform:scale(.985);
+}
+.rc-auth-install-btn:disabled{
+  opacity:.65;
+  cursor:wait;
+}
+.rc-auth-install-note{
+  margin:12px 0 0;
+  padding:10px 12px;
+  border:1px solid #dbe6f7;
+  border-radius:10px;
+  background:#f8fbff;
+  color:#334155;
+  font-size:12.5px;
+  font-weight:500;
+  line-height:1.5;
+  text-align:left;
+}
+.rc-auth-install-note[hidden]{
+  display:none!important;
+}
 .rc-auth-entry-top{
   display:flex;
   align-items:center;
-  margin:-6px 0 18px -6px;
+  margin:-6px 0 14px -6px;
 }
 .rc-auth-back-btn{
   appearance:none;
@@ -806,7 +891,8 @@ body.rc-auth-screen-active #home-bottom-dock{
 .rc-auth-brand-row{
   display:flex;
   align-items:center;
-  gap:14px;
+  gap:13px;
+  margin-bottom:20px;
 }
 .rc-auth-form{
   display:flex;
@@ -843,7 +929,6 @@ body.rc-auth-screen-active #home-bottom-dock{
   appearance:none;
   width:100%;
   min-height:50px;
-  margin-top:6px;
   padding:12px 20px;
   border:0;
   border-radius:12px;
@@ -856,6 +941,9 @@ body.rc-auth-screen-active #home-bottom-dock{
   box-shadow:0 8px 18px rgba(29,95,208,.22);
   transition:transform .14s ease,background-color .16s ease,opacity .16s ease;
 }
+.rc-auth-form .rc-auth-primary-btn{
+  margin-top:6px;
+}
 .rc-auth-primary-btn:hover{
   background:#174fb0;
 }
@@ -867,6 +955,7 @@ body.rc-auth-screen-active #home-bottom-dock{
   cursor:wait;
 }
 .rc-auth-primary-btn:focus-visible,
+.rc-auth-install-btn:focus-visible,
 .rc-auth-back-btn:focus-visible{
   outline:2px solid #1d5fd0;
   outline-offset:3px;
@@ -895,80 +984,36 @@ body.rc-auth-screen-active #home-bottom-dock{
   color:#1d5fd0;
   font-weight:600;
 }
-.rc-auth-success{
-  text-align:center;
-  padding-top:6px;
-}
-.rc-auth-success[hidden]{
-  display:none!important;
-}
-.rc-auth-success-icon{
-  width:72px;
-  height:72px;
-  margin:0 auto 18px;
-  display:grid;
-  place-items:center;
-  border:1px solid #bbf7d0;
-  border-radius:20px;
-  background:#f0fdf4;
-  color:#15803d;
-}
-.rc-auth-success-icon svg{
-  width:34px;
-  height:34px;
-}
-.rc-auth-success-eyebrow{
-  color:#15803d;
-  margin-bottom:6px;
-}
-.rc-auth-success-title{
-  margin:0;
-  color:#0f172a;
-  font-size:clamp(22px,5.4vw,26px);
-  font-weight:800;
-  line-height:1.25;
-  letter-spacing:-.45px;
-}
-.rc-auth-student-name{
-  margin:14px 0 4px;
-  color:#111827;
-  font-size:clamp(20px,5vw,24px);
-  font-weight:800;
-  line-height:1.3;
-  overflow-wrap:anywhere;
-}
-.rc-auth-student-id{
-  margin:0 0 24px;
-  color:#5b6b84;
-  font-size:13.5px;
-  font-weight:500;
-  line-height:1.45;
-  overflow-wrap:anywhere;
-}
-.rc-auth-open-home-btn{
-  margin-top:0;
-}
 @media(max-width:360px){
   .rc-auth-gate{
+    padding-top:16px;
     padding-left:14px;
     padding-right:14px;
   }
   .rc-auth-card{
-    padding:24px 18px 22px;
-    border-radius:20px;
+    padding:22px 18px;
+    border-radius:18px;
   }
   .rc-auth-logo-wrap{
-    width:74px;
-    height:74px;
+    width:72px;
+    height:72px;
+  }
+  .header-notif-btn{
+    flex:0 0 38px;
+    width:38px;
+    height:38px;
+    padding:7px;
   }
 }
 @media(prefers-reduced-motion:reduce){
   .rc-auth-card,
   .rc-auth-primary-btn,
+  .rc-auth-install-btn,
   .rc-auth-back-btn,
-  .rc-auth-input{
+  .rc-auth-input,
+  .header-notif-btn,
+  .rc-notif-toast{
     animation:none!important;
     transition:none!important;
   }
 }
-

@@ -269,10 +269,6 @@ async function syncStudentFcmToken(){
       const studentAuthToken=(verifiedStudent&&verifiedStudent.token)||(readStudentSession()&&readStudentSession().token)||"";
       if(!studentAuthToken)return;
 
-      if(Notification.permission==="default"){
-        const requested=await Notification.requestPermission();
-        if(requested!=="granted")return;
-      }
       if(Notification.permission!=="granted")return;
 
       const messaging=getFirebaseMessagingInstance();
@@ -324,15 +320,30 @@ window.addEventListener("offline",()=>{
   // Keep saved local session usable while offline; re-verify automatically when back online.
 });
 
+let lastObservedNotifPermission=(typeof Notification!=="undefined")?Notification.permission:"unsupported";
+
+function resumeFcmIfPermissionGranted(){
+  if(typeof Notification==="undefined")return;
+  const current=Notification.permission;
+  if(current==="granted"&&lastObservedNotifPermission!=="granted"&&verifiedStudent?.token){
+    syncStudentFcmToken();
+  }
+  lastObservedNotifPermission=current;
+}
+
 window.addEventListener("focus",()=>{
   if(verifiedStudent?.token&&studentVerificationExpired()&&navigator.onLine){
     refreshStudentVerification();
   }
+  resumeFcmIfPermissionGranted();
 });
 
 document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden&&verifiedStudent?.token&&studentVerificationExpired()&&navigator.onLine){
-    refreshStudentVerification();
+  if(!document.hidden){
+    if(verifiedStudent?.token&&studentVerificationExpired()&&navigator.onLine){
+      refreshStudentVerification();
+    }
+    resumeFcmIfPermissionGranted();
   }
 });
 
@@ -362,16 +373,70 @@ const rcAuthEntryScreen=document.getElementById("rc-auth-entry-screen");
 const rcAuthWelcomeNote=document.getElementById("rc-auth-welcome-note");
 const rcAuthStartBtn=document.getElementById("rc-auth-start-btn");
 const rcAuthBackBtn=document.getElementById("rc-auth-back-btn");
-const rcAuthFormWrap=document.getElementById("rc-auth-form-wrap");
 const rcAuthForm=document.getElementById("rc-auth-form");
 const rcAuthIdInput=document.getElementById("rc-auth-id-input");
 const rcAuthSubmitBtn=document.getElementById("rc-auth-submit-btn");
 const rcAuthFeedback=document.getElementById("rc-auth-feedback");
-const rcAuthSuccess=document.getElementById("rc-auth-success");
-const rcAuthStudentName=document.getElementById("rc-auth-student-name");
-const rcAuthStudentIdText=document.getElementById("rc-auth-student-id-text");
-const rcAuthOpenHomeBtn=document.getElementById("rc-auth-open-home-btn");
-let rcAuthMode="none"; // none | welcome | entry | success
+const headerNotifBtn=document.getElementById("header-notif-btn");
+const rcNotifToast=document.getElementById("rc-notif-toast");
+let rcAuthMode="none"; // none | welcome | entry
+let rcNotifToastTimer=null;
+
+function showNotifToast(message){
+  if(!rcNotifToast)return;
+  if(rcNotifToastTimer){clearTimeout(rcNotifToastTimer);rcNotifToastTimer=null;}
+  rcNotifToast.textContent=message||"";
+  rcNotifToast.hidden=false;
+  window.requestAnimationFrame(()=>rcNotifToast.classList.add("is-visible"));
+  rcNotifToastTimer=window.setTimeout(()=>{
+    rcNotifToast.classList.remove("is-visible");
+    window.setTimeout(()=>{
+      if(!rcNotifToast.classList.contains("is-visible"))rcNotifToast.hidden=true;
+    },220);
+    rcNotifToastTimer=null;
+  },3600);
+}
+
+function updateHeaderNotifVisibility(){
+  if(!headerNotifBtn)return;
+  const onHome=views.home&&views.home.classList.contains("active");
+  const inAuth=document.body.classList.contains("rc-auth-screen-active");
+  const inAdmin=document.body.classList.contains("rc-admin-view-active");
+  headerNotifBtn.hidden=!onHome||inAuth||inAdmin;
+}
+
+if(headerNotifBtn){
+  headerNotifBtn.addEventListener("click",event=>{
+    event.stopPropagation();
+    if(typeof Notification==="undefined"){
+      showNotifToast("Notifications are not supported in this browser.");
+      return;
+    }
+    const perm=Notification.permission;
+    lastObservedNotifPermission=perm;
+    if(perm==="default"){
+      // Must be invoked synchronously inside the user's click gesture.
+      Notification.requestPermission().then(result=>{
+        lastObservedNotifPermission=result;
+        if(result==="granted"){
+          syncStudentFcmToken();
+          showNotifToast("Notifications are enabled.");
+        }else if(result==="denied"){
+          showNotifToast("Notifications are blocked. Please enable them in your browser or app settings.");
+        }
+      }).catch(()=>{
+        showNotifToast("Unable to enable notifications right now.");
+      });
+      return;
+    }
+    if(perm==="granted"){
+      syncStudentFcmToken();
+      showNotifToast("Notifications are enabled.");
+      return;
+    }
+    showNotifToast("Notifications are blocked. Please enable them in your browser or app settings.");
+  });
+}
 
 function setAuthFeedback(message,kind=""){
   if(!rcAuthFeedback)return;
@@ -416,6 +481,8 @@ function showAuthWelcomeOnly(note=""){
     rcAuthWelcomeNote.textContent=note||"";
     rcAuthWelcomeNote.hidden=!note;
   }
+  updateHeaderNotifVisibility();
+  window.scrollTo({top:0,behavior:"auto"});
 }
 
 function openAuthWelcome(note=""){
@@ -434,11 +501,11 @@ function openAuthEntry(){
   rcAuthGate.hidden=false;
   rcAuthWelcomeScreen.hidden=true;
   rcAuthEntryScreen.hidden=false;
-  if(rcAuthFormWrap)rcAuthFormWrap.hidden=false;
-  if(rcAuthSuccess)rcAuthSuccess.hidden=true;
   if(rcAuthIdInput)rcAuthIdInput.value="";
   if(rcAuthSubmitBtn)rcAuthSubmitBtn.disabled=false;
   setAuthFeedback("");
+  updateHeaderNotifVisibility();
+  window.scrollTo({top:0,behavior:"auto"});
   try{
     history.pushState({rainbowClassesAuthEntry:true},"","#student-verify");
   }catch(_){}
@@ -457,6 +524,7 @@ function openHomeFromAuth(){
   document.body.classList.remove("rc-auth-screen-active");
   routeStack=[];
   showView("home","",false);
+  updateHeaderNotifVisibility();
   try{
     history.replaceState({rainbowClassesView:"home"},"",location.pathname+location.search);
   }catch(_){}
@@ -501,15 +569,7 @@ if(rcAuthForm){
       hideVerificationLock();
       setBrandName(result.name);
       syncStudentFcmToken();
-      rcAuthMode="success";
-      if(rcAuthFormWrap)rcAuthFormWrap.hidden=true;
-      if(rcAuthStudentName)rcAuthStudentName.textContent=result.name||"";
-      if(rcAuthStudentIdText){
-        const verifiedId=result.studentId||studentId;
-        rcAuthStudentIdText.textContent=verifiedId?`Student ID: ${verifiedId}`:"";
-      }
-      if(rcAuthSuccess)rcAuthSuccess.hidden=false;
-      setAuthFeedback("");
+      openHomeFromAuth();
     }catch(error){
       setAuthFeedback(toEnglishVerificationError(error),"is-error");
     }finally{
@@ -518,12 +578,10 @@ if(rcAuthForm){
   });
 }
 
-if(rcAuthOpenHomeBtn){
-  rcAuthOpenHomeBtn.addEventListener("click",openHomeFromAuth);
-}
-
 if(!verifiedStudent?.token){
   openAuthWelcome();
+}else{
+  updateHeaderNotifVisibility();
 }
 
 async function loadCatalog(){
@@ -548,13 +606,19 @@ function showView(view,title,remember=true){
   const onHome=view==="home";
   const onAdminDash=view==="admin-dashboard";
   const onAdmin=isAdminView(view);
+  document.body.classList.toggle("rc-admin-view-active",onAdmin);
+  if(rcAuthGate){
+    if(onAdmin)rcAuthGate.hidden=true;
+    else if(document.body.classList.contains("rc-auth-screen-active"))rcAuthGate.hidden=false;
+  }
   homeBrand.hidden=!onHome;
   if(adminBrand)adminBrand.hidden=!onAdminDash;
   if(onAdminDash&&adminBrandLabel){
     adminBrandLabel.textContent=adminDisplayName?`Hi, ${adminDisplayName}`:"Hi, Admin";
   }
   innerNav.hidden=onHome||onAdminDash;
-  bottomDock.hidden=!onHome;
+  bottomDock.hidden=!onHome||document.body.classList.contains("rc-auth-screen-active");
+  updateHeaderNotifVisibility();
   if(!onHome&&!onAdminDash)innerTitle.textContent=title||"";
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -705,10 +769,9 @@ document.getElementById("home-grid").addEventListener("click",async event=>{
   runHomeAction(action);
 });
 window.addEventListener("popstate",()=>{
-  if(rcAuthMode==="entry"){showAuthWelcomeOnly();return;}
-  if(rcAuthMode==="success"){openHomeFromAuth();return;}
   if(adminLoginOpen){closeAdminLogin();return;}
   if(drawerOpen){closeDrawer();return;}
+  if(rcAuthMode==="entry"){showAuthWelcomeOnly();return;}
   if(routeStack.length)goBack();
   else showView("home","",false);
 });
@@ -1107,18 +1170,75 @@ initializeBanners();
     hidePopup();
   }
 
+  const welcomeInstallBtn=document.getElementById("rc-auth-install-btn");
+  const welcomeInstallNote=document.getElementById("rc-auth-install-note");
+
+  function setWelcomeInstallNote(text){
+    if(!welcomeInstallNote)return;
+    welcomeInstallNote.textContent=text||"";
+    welcomeInstallNote.hidden=!text;
+  }
+
+  function syncWelcomeInstallButton(){
+    if(!welcomeInstallBtn)return;
+    const alreadyInstalled=isInstalledApp()||storageGet(PWA_INSTALLED_KEY)==="1";
+    welcomeInstallBtn.hidden=alreadyInstalled;
+    if(alreadyInstalled)setWelcomeInstallNote("");
+  }
+
+  syncWelcomeInstallButton();
+
   window.addEventListener("beforeinstallprompt",event=>{
     // Keep the browser's real install prompt for a deliberate user click.
     event.preventDefault();
     deferredInstallPrompt=event;
+    syncWelcomeInstallButton();
+    if(welcomeInstallNote&&!welcomeInstallNote.hidden){
+      setWelcomeInstallNote("Ready to install. Tap Install App to continue.");
+    }
     if(!overlay.hidden){
       status.textContent="आपका डिवाइस Install के लिए तैयार है। नीचे Install App दबाएँ।";
     }
   });
 
+  if(welcomeInstallBtn){
+    welcomeInstallBtn.addEventListener("click",async()=>{
+      if(isInstalledApp()){
+        storageSet(PWA_INSTALLED_KEY,"1");
+        syncWelcomeInstallButton();
+        hidePopup();
+        return;
+      }
+      if(!deferredInstallPrompt){
+        setWelcomeInstallNote('To install, open Chrome\'s ⋮ menu and select "Install app" or "Add to Home screen".');
+        return;
+      }
+      const promptEvent=deferredInstallPrompt;
+      deferredInstallPrompt=null;
+      welcomeInstallBtn.disabled=true;
+      try{
+        await promptEvent.prompt();
+        const choice=await promptEvent.userChoice;
+        if(choice&&choice.outcome==="accepted"){
+          storageSet(PWA_DISMISS_KEY,String(Date.now()));
+          setWelcomeInstallNote("Installation started. You can open Rainbow Classes from your home screen once ready.");
+          hidePopup();
+        }else{
+          setWelcomeInstallNote("Installation canceled. You can install anytime from here or Chrome's ⋮ menu.");
+        }
+      }catch(error){
+        setWelcomeInstallNote('Unable to open the install prompt right now. Open Chrome\'s ⋮ menu and select "Install app" or "Add to Home screen".');
+        console.warn("Rainbow Classes PWA install prompt failed:",error);
+      }finally{
+        welcomeInstallBtn.disabled=false;
+      }
+    });
+  }
+
   installButton.addEventListener("click",async()=>{
     if(isInstalledApp()){
       storageSet(PWA_INSTALLED_KEY,"1");
+      syncWelcomeInstallButton();
       hidePopup();
       return;
     }
@@ -1156,6 +1276,7 @@ initializeBanners();
     storageSet(PWA_INSTALLED_KEY,"1");
     storageSet(PWA_DISMISS_KEY,String(Date.now()));
     deferredInstallPrompt=null;
+    syncWelcomeInstallButton();
     hidePopup();
   });
 
@@ -1163,6 +1284,7 @@ initializeBanners();
     const handleDisplayModeChange=event=>{
       if(event.matches){
         storageSet(PWA_INSTALLED_KEY,"1");
+        syncWelcomeInstallButton();
         hidePopup();
       }
     };
