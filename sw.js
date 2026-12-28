@@ -8,6 +8,7 @@ const STAGING_CACHE_PREFIX = "rainbow-listed-files-staging-";
 const DEFAULT_INITIAL_CACHE = "rainbow-listed-files-initial";
 const META_CACHE_NAME = "rainbow-listed-meta";
 const META_RECORD_URL = "/__rainbow_listed_meta__";
+const RECOVERY_PIN_SENTINEL = "__rainbow_recovery_network_only__";
 
 /* ==========================================
    EXACT FILE ALLOWLIST (ONLY THESE CACHE)
@@ -120,48 +121,152 @@ function withMetaLock(task) {
   return run;
 }
 
-async function readMetaRaw() {
-  const metaCache = await caches.open(META_CACHE_NAME);
-  const res = await metaCache.match(META_RECORD_URL);
-  if (!res) {
-    return {
-      activeCacheName: DEFAULT_INITIAL_CACHE,
-      activeVersion: "",
-      updatedAt: 0,
-      clientPins: {}
-    };
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isValidPinValue(value) {
+  return (
+    typeof value === "string" &&
+    (value === RECOVERY_PIN_SENTINEL || value.startsWith(LISTED_CACHE_PREFIX))
+  );
+}
+
+function getCanonicalAllowlistUrls() {
+  return CACHE_FILES.map((allowlistPath) =>
+    new URL(allowlistPath, self.location.origin).href
+  );
+}
+
+function getListedCacheKeysFromSet(keySet, excludeName) {
+  const out = [];
+  for (const key of keySet) {
+    if (key.startsWith(LISTED_CACHE_PREFIX) && key !== excludeName) {
+      out.push(key);
+    }
   }
+  return out;
+}
+
+function buildDefaultMeta(clientPins = {}) {
+  return {
+    activeCacheName: DEFAULT_INITIAL_CACHE,
+    activeVersion: "",
+    updatedAt: 0,
+    clientPins: { ...clientPins },
+    recoveryPending: false
+  };
+}
+
+function pinMapsEqual(a, b) {
+  const keysA = Object.keys(a || {});
+  const keysB = Object.keys(b || {});
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(b, key) || a[key] !== b[key]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function cloneMeta(meta) {
+  return {
+    activeCacheName: meta.activeCacheName,
+    activeVersion: meta.activeVersion,
+    updatedAt: meta.updatedAt,
+    clientPins: { ...(meta.clientPins || {}) },
+    recoveryPending: Boolean(meta.recoveryPending)
+  };
+}
+
+/* Unlocked helper: never calls withMetaLock() */
+async function readMetaWithStatus() {
+  let metaCache;
+  let res;
+  try {
+    metaCache = await caches.open(META_CACHE_NAME);
+    res = await metaCache.match(META_RECORD_URL);
+  } catch (err) {
+    return { status: "error", meta: null, error: err };
+  }
+
+  if (!res) {
+    return { status: "missing", meta: null };
+  }
+
   try {
     const parsed = await res.json();
-    if (!parsed || typeof parsed !== "object") {
-      throw new Error("Invalid meta");
+    if (!isPlainObject(parsed)) {
+      return { status: "corrupted", meta: null };
     }
+    if (
+      typeof parsed.activeCacheName !== "string" ||
+      !parsed.activeCacheName.startsWith(LISTED_CACHE_PREFIX)
+    ) {
+      return { status: "corrupted", meta: null };
+    }
+    if (typeof parsed.activeVersion !== "string") {
+      return { status: "corrupted", meta: null };
+    }
+    if (
+      parsed.updatedAt !== undefined &&
+      (typeof parsed.updatedAt !== "number" || !Number.isFinite(parsed.updatedAt))
+    ) {
+      return { status: "corrupted", meta: null };
+    }
+    if (!isPlainObject(parsed.clientPins)) {
+      return { status: "corrupted", meta: null };
+    }
+    const validatedPins = {};
+    for (const [clientId, pinVal] of Object.entries(parsed.clientPins)) {
+      if (!clientId || !isValidPinValue(pinVal)) {
+        return { status: "corrupted", meta: null };
+      }
+      validatedPins[clientId] = pinVal;
+    }
+    if (
+      parsed.recoveryPending !== undefined &&
+      typeof parsed.recoveryPending !== "boolean"
+    ) {
+      return { status: "corrupted", meta: null };
+    }
+
     return {
-      activeCacheName:
-        typeof parsed.activeCacheName === "string" &&
-        parsed.activeCacheName.startsWith(LISTED_CACHE_PREFIX)
-          ? parsed.activeCacheName
-          : DEFAULT_INITIAL_CACHE,
-      activeVersion: typeof parsed.activeVersion === "string" ? parsed.activeVersion : "",
-      updatedAt: Number(parsed.updatedAt) || 0,
-      clientPins:
-        parsed.clientPins && typeof parsed.clientPins === "object"
-          ? parsed.clientPins
-          : {}
+      status: "ok",
+      meta: {
+        activeCacheName: parsed.activeCacheName,
+        activeVersion: parsed.activeVersion,
+        updatedAt: parsed.updatedAt !== undefined ? parsed.updatedAt : 0,
+        clientPins: validatedPins,
+        recoveryPending: parsed.recoveryPending === true
+      }
     };
   } catch (_) {
-    return {
-      activeCacheName: DEFAULT_INITIAL_CACHE,
-      activeVersion: "",
-      updatedAt: 0,
-      clientPins: {}
-    };
+    return { status: "corrupted", meta: null };
   }
 }
 
+/* Unlocked helper: never calls withMetaLock() */
+async function readMetaRaw() {
+  const state = await readMetaWithStatus();
+  if (state.status === "ok" && state.meta) {
+    return cloneMeta(state.meta);
+  }
+  return buildDefaultMeta();
+}
+
+/* Unlocked helper: never calls withMetaLock() */
 async function writeMetaRaw(meta) {
   const metaCache = await caches.open(META_CACHE_NAME);
-  const payload = JSON.stringify(meta);
+  const normalized = {
+    activeCacheName: meta.activeCacheName,
+    activeVersion: String(meta.activeVersion || ""),
+    updatedAt: Number.isFinite(Number(meta.updatedAt)) ? Number(meta.updatedAt) : Date.now(),
+    clientPins: isPlainObject(meta.clientPins) ? { ...meta.clientPins } : {},
+    recoveryPending: Boolean(meta.recoveryPending)
+  };
+  const payload = JSON.stringify(normalized);
   await metaCache.put(
     META_RECORD_URL,
     new Response(payload, {
@@ -174,37 +279,177 @@ async function writeMetaRaw(meta) {
   );
 }
 
-async function resolveClientCacheName(clientId, shouldPin) {
-  return withMetaLock(async () => {
-    const meta = await readMetaRaw();
-    const existingKeys = await caches.keys();
-    const keySet = new Set(existingKeys);
+/* Top-level locked entry point: resolves safe cache plan without nesting locks */
+async function resolveClientCachePlan(event) {
+  const request = event.request;
+  const isNavigate = request.mode === "navigate";
+  // Per W3C FetchEvent spec: for navigate requests, ONLY event.resultingClientId
+  // identifies the new document. Never fall back to event.clientId (which may be
+  // the previous page's ID). For subresources, event.clientId is the exact tab.
+  const targetClientId = isNavigate
+    ? event.resultingClientId || ""
+    : event.clientId || "";
 
-    if (clientId && shouldPin) {
-      const pinned = meta.clientPins[clientId];
-      if (pinned && pinned.startsWith(LISTED_CACHE_PREFIX) && keySet.has(pinned)) {
-        return pinned;
+  try {
+    return await withMetaLock(async () => {
+      const metaState = await readMetaWithStatus();
+      const existingKeys = await caches.keys();
+      const keySet = new Set(existingKeys);
+
+      if (metaState.status === "corrupted" || metaState.status === "error") {
+        return { mode: "network_only", cacheName: "" };
       }
-      meta.clientPins[clientId] = meta.activeCacheName;
-      await writeMetaRaw(meta);
-    }
 
-    return meta.activeCacheName;
-  });
+      if (metaState.status === "missing") {
+        const listedKeys = getListedCacheKeysFromSet(keySet, null);
+        // Existing listed caches with missing metadata => suspected Metadata Loss
+        if (listedKeys.length > 0) {
+          return { mode: "network_only", cacheName: "" };
+        }
+
+        // Verified Fresh Install: open DEFAULT_INITIAL_CACHE BEFORE writing meta
+        // so subsequent subresource fetches always see it in caches.keys().
+        let openedInit = false;
+        try {
+          await caches.open(DEFAULT_INITIAL_CACHE);
+          openedInit = true;
+          const initialMeta = {
+            activeCacheName: DEFAULT_INITIAL_CACHE,
+            activeVersion: "",
+            updatedAt: Date.now(),
+            clientPins: targetClientId
+              ? { [targetClientId]: DEFAULT_INITIAL_CACHE }
+              : {},
+            recoveryPending: false
+          };
+          await writeMetaRaw(initialMeta);
+          const verify = await readMetaWithStatus();
+          const verifyKeys = new Set(await caches.keys());
+          if (
+            verify.status !== "ok" ||
+            verify.meta.activeCacheName !== DEFAULT_INITIAL_CACHE ||
+            !verifyKeys.has(DEFAULT_INITIAL_CACHE)
+          ) {
+            throw new Error("FRESH_INIT_VERIFY_FAILED");
+          }
+          return { mode: "cache_first", cacheName: DEFAULT_INITIAL_CACHE };
+        } catch (_) {
+          // Clean up empty orphan cache ONLY if meta is still missing and cache has 0 keys
+          if (openedInit) {
+            try {
+              const freshAfter = await readMetaWithStatus();
+              if (freshAfter.status === "missing") {
+                const initCache = await caches.open(DEFAULT_INITIAL_CACHE);
+                const initKeys = await initCache.keys();
+                if (initKeys.length === 0) {
+                  await caches.delete(DEFAULT_INITIAL_CACHE);
+                }
+              }
+            } catch (_) {
+              // Safe fallback to network_only
+            }
+          }
+          return { mode: "network_only", cacheName: "" };
+        }
+      }
+
+      const meta = metaState.meta;
+      const activeExists = keySet.has(meta.activeCacheName);
+
+      if (isNavigate) {
+        if (!activeExists) {
+          return { mode: "network_only", cacheName: "" };
+        }
+        if (targetClientId) {
+          try {
+            const updatedMeta = cloneMeta(meta);
+            updatedMeta.clientPins[targetClientId] = meta.activeCacheName;
+            await writeMetaRaw(updatedMeta);
+            return { mode: "cache_first", cacheName: meta.activeCacheName };
+          } catch (_) {
+            if (meta.recoveryPending === true) {
+              return { mode: "network_only", cacheName: "" };
+            }
+            // Non-fatal in healthy state: still serve from verified active cache
+            return { mode: "cache_first", cacheName: meta.activeCacheName };
+          }
+        }
+        if (meta.recoveryPending === true) {
+          return { mode: "network_only", cacheName: "" };
+        }
+        return { mode: "cache_first", cacheName: meta.activeCacheName };
+      }
+
+      // Subresource request (CSS/JS)
+      if (targetClientId) {
+        const pinned = meta.clientPins[targetClientId];
+        if (pinned === RECOVERY_PIN_SENTINEL) {
+          return { mode: "network_only", cacheName: "" };
+        }
+        if (pinned) {
+          if (keySet.has(pinned)) {
+            return { mode: "cache_first", cacheName: pinned };
+          }
+          // Pinned cache missing => avoid version mixing with another cache
+          return { mode: "network_only", cacheName: "" };
+        }
+        // Unpinned subresource client
+        if (!activeExists || meta.recoveryPending === true) {
+          return { mode: "network_only", cacheName: "" };
+        }
+        try {
+          const updatedMeta = cloneMeta(meta);
+          updatedMeta.clientPins[targetClientId] = meta.activeCacheName;
+          await writeMetaRaw(updatedMeta);
+        } catch (_) {
+          // Non-fatal: still serve from verified healthy active cache
+        }
+        return { mode: "cache_first", cacheName: meta.activeCacheName };
+      }
+
+      if (!activeExists || meta.recoveryPending === true) {
+        return { mode: "network_only", cacheName: "" };
+      }
+      return { mode: "cache_first", cacheName: meta.activeCacheName };
+    });
+  } catch (_) {
+    return { mode: "network_only", cacheName: "" };
+  }
 }
 
+/* Top-level locked entry point: never overwrites RECOVERY_PIN_SENTINEL or missing pin */
 async function registerClientPin(clientId) {
   if (!clientId) return;
-  await withMetaLock(async () => {
-    const meta = await readMetaRaw();
-    const existingKeys = await caches.keys();
-    const pinned = meta.clientPins[clientId];
-    if (pinned && existingKeys.includes(pinned)) {
-      return;
-    }
-    meta.clientPins[clientId] = meta.activeCacheName;
-    await writeMetaRaw(meta);
-  });
+  try {
+    await withMetaLock(async () => {
+      const metaState = await readMetaWithStatus();
+      if (metaState.status !== "ok" || !metaState.meta) {
+        return;
+      }
+      const meta = metaState.meta;
+      const keySet = new Set(await caches.keys());
+      if (!keySet.has(meta.activeCacheName)) {
+        return;
+      }
+      const existingPin = meta.clientPins[clientId];
+      if (existingPin === RECOVERY_PIN_SENTINEL) {
+        return;
+      }
+      if (existingPin) {
+        // Keep valid existing pin and do not silently remap a missing pin to a newer cache
+        return;
+      }
+      if (meta.recoveryPending === true) {
+        // Do not guess-pin an unknown live tab while recovery uncertainty is active
+        return;
+      }
+      const updatedMeta = cloneMeta(meta);
+      updatedMeta.clientPins[clientId] = meta.activeCacheName;
+      await writeMetaRaw(updatedMeta);
+    });
+  } catch (_) {
+    // Non-fatal best-effort pin registration
+  }
 }
 
 /* ==========================================
@@ -217,48 +462,125 @@ async function registerClientPin(clientId) {
 async function cleanupUnusedCaches() {
   if (updateInFlight) return;
 
-  const liveClients = await self.clients.matchAll({
-    type: "window",
-    includeUncontrolled: true
-  });
-  const liveClientIds = new Set(liveClients.map((client) => client.id));
+  try {
+    await withMetaLock(async () => {
+      if (updateInFlight) return;
 
-  await withMetaLock(async () => {
-    if (updateInFlight) return;
-
-    const meta = await readMetaRaw();
-    const prunedPins = {};
-    const pinnedCacheNames = new Set();
-
-    for (const [id, cacheName] of Object.entries(meta.clientPins)) {
-      if (
-        liveClientIds.has(id) &&
-        typeof cacheName === "string" &&
-        cacheName.startsWith(LISTED_CACHE_PREFIX)
-      ) {
-        prunedPins[id] = cacheName;
-        pinnedCacheNames.add(cacheName);
+      const metaState = await readMetaWithStatus();
+      if (metaState.status !== "ok" || !metaState.meta) {
+        return;
       }
-    }
 
-    meta.clientPins = prunedPins;
-    await writeMetaRaw(meta);
+      const initialMeta = metaState.meta;
+      const initialKeys = new Set(await caches.keys());
+      if (!initialKeys.has(initialMeta.activeCacheName)) {
+        return;
+      }
 
-    const allKeys = await caches.keys();
-    await Promise.all(
-      allKeys.map(async (key) => {
-        if (!key.startsWith(LISTED_CACHE_PREFIX)) return;
-        if (key === meta.activeCacheName) return;
-        if (activeStagingCacheName && key === activeStagingCacheName) return;
-        if (pinnedCacheNames.has(key)) return;
+      let liveClients;
+      try {
+        liveClients = await self.clients.matchAll({
+          type: "window",
+          includeUncontrolled: true
+        });
+      } catch (_) {
+        // Abort completely when live tabs cannot be confirmed
+        return;
+      }
+
+      const liveClientIds = new Set(liveClients.map((client) => client.id));
+      const prunedPins = {};
+      const pinnedCacheNames = new Set();
+      let hasLiveRecoverySentinel = false;
+      let hasLiveOtherCachePin = false;
+
+      for (const [id, cacheName] of Object.entries(initialMeta.clientPins)) {
+        if (liveClientIds.has(id) && isValidPinValue(cacheName)) {
+          prunedPins[id] = cacheName;
+          if (cacheName === RECOVERY_PIN_SENTINEL) {
+            hasLiveRecoverySentinel = true;
+          } else {
+            pinnedCacheNames.add(cacheName);
+            if (cacheName !== initialMeta.activeCacheName) {
+              hasLiveOtherCachePin = true;
+            }
+          }
+        }
+      }
+
+      const pinsChanged = !pinMapsEqual(initialMeta.clientPins, prunedPins);
+      let effectiveMeta = cloneMeta(initialMeta);
+      effectiveMeta.clientPins = prunedPins;
+
+      // Persistent recoveryPending clear rule (only here under withMetaLock)
+      if (initialMeta.recoveryPending === true) {
+        if (
+          !hasLiveRecoverySentinel &&
+          !hasLiveOtherCachePin &&
+          initialKeys.has(initialMeta.activeCacheName)
+        ) {
+          effectiveMeta.recoveryPending = false;
+          await writeMetaRaw(effectiveMeta);
+          const verifyCleared = await readMetaWithStatus();
+          if (
+            verifyCleared.status !== "ok" ||
+            verifyCleared.meta.recoveryPending !== false ||
+            verifyCleared.meta.activeCacheName !== initialMeta.activeCacheName
+          ) {
+            return;
+          }
+        } else {
+          if (pinsChanged) {
+            effectiveMeta.recoveryPending = true;
+            await writeMetaRaw(effectiveMeta);
+          }
+          // Preserve all old caches until recovery uncertainty is fully cleared
+          return;
+        }
+      } else if (pinsChanged) {
+        await writeMetaRaw(effectiveMeta);
+      }
+
+      const candidateKeys = getListedCacheKeysFromSet(initialKeys, null).filter(
+        (key) => {
+          if (key === effectiveMeta.activeCacheName) return false;
+          if (activeStagingCacheName && key === activeStagingCacheName) return false;
+          if (pinnedCacheNames.has(key)) return false;
+          return true;
+        }
+      );
+
+      for (const key of candidateKeys) {
+        // Re-verify state immediately before EVERY individual cache deletion
+        if (updateInFlight) return;
+        if (activeStagingCacheName && key === activeStagingCacheName) continue;
+
+        const verifyMeta = await readMetaWithStatus();
+        if (
+          verifyMeta.status !== "ok" ||
+          !verifyMeta.meta ||
+          verifyMeta.meta.recoveryPending === true
+        ) {
+          return;
+        }
+
+        const verifyKeys = new Set(await caches.keys());
+        if (!verifyKeys.has(verifyMeta.meta.activeCacheName)) {
+          return;
+        }
+        if (key === verifyMeta.meta.activeCacheName) continue;
+        if (Object.values(verifyMeta.meta.clientPins).includes(key)) continue;
+
         try {
           await caches.delete(key);
         } catch (_) {
           // Best-effort cleanup; safe to retry on next launch
         }
-      })
-    );
-  });
+      }
+    });
+  } catch (_) {
+    // Never break app startup if cleanup fails
+  }
 }
 
 /* ==========================================
@@ -525,28 +847,28 @@ async function handleListedFileRequest(event, allowlistPath) {
     request.mode === "navigate" || allowlistPath.endsWith(".html");
   const cacheKeyUrl = new URL(allowlistPath, self.location.origin).href;
 
-  // Pin navigation/window requests to the tab's active cache version
-  const targetCacheName = await resolveClientCacheName(
-    event.clientId,
-    Boolean(event.clientId)
-  );
+  const plan = await resolveClientCachePlan(event);
+  const canUseCache = plan && plan.mode === "cache_first" && Boolean(plan.cacheName);
+  const targetCacheName = canUseCache ? plan.cacheName : "";
 
-  // 1. Check active/pinned cache first
-  try {
-    const cache = await caches.open(targetCacheName);
-    const cached = await cache.match(cacheKeyUrl, { ignoreSearch: true });
-    if (cached) {
-      return cached;
+  // 1. Check active/pinned cache first (skipped in Recovery / network_only mode)
+  if (canUseCache) {
+    try {
+      const cache = await caches.open(targetCacheName);
+      const cached = await cache.match(cacheKeyUrl, { ignoreSearch: true });
+      if (cached) {
+        return cached;
+      }
+    } catch (_) {
+      // Proceed cleanly to normal network fallback
     }
-  } catch (_) {
-    // Proceed cleanly to normal network fallback
   }
 
-  // 2. Normal cache miss — fetch from network (never treated as an error)
+  // 2. Normal cache miss or Recovery mode — fetch from network
   try {
     const networkResponse = await fetch(request);
 
-    if (!validateListedResponse(networkResponse, allowlistPath)) {
+    if (!canUseCache || !validateListedResponse(networkResponse, allowlistPath)) {
       return networkResponse;
     }
 
@@ -569,7 +891,7 @@ async function handleListedFileRequest(event, allowlistPath) {
 
     return networkResponse;
   } catch (_) {
-    // 3. Offline AND missing from cache
+    // 3. Offline AND missing from cache (or Recovery mode while offline)
     if (isHtmlRequest) {
       return buildOfflineHtmlResponse();
     }
@@ -602,7 +924,8 @@ async function runSelectiveUpdate(targetVersion, requestId, sourceClient) {
   if (updateInFlight) {
     await postToClient(sourceClient, {
       type: "UPDATE_BUSY",
-      requestId
+      requestId,
+      reason: "busy"
     });
     return;
   }
@@ -660,6 +983,15 @@ async function runSelectiveUpdate(targetVersion, requestId, sourceClient) {
   }
 
   let stagingCacheOpened = false;
+  let preCommitStatus = null;
+  let previousMeta = null;
+  let wasVerifiedFreshInstall = false;
+  let isUncertainRecovery = false;
+  let pointerWriteAttempted = false;
+  let pointerCommitted = false;
+  let rollbackVerified = false;
+  const sourceClientId = sourceClient && sourceClient.id ? sourceClient.id : null;
+  const normalizedTargetVersion = String(targetVersion || "");
 
   try {
     await postToClient(sourceClient, {
@@ -753,96 +1085,309 @@ async function runSelectiveUpdate(targetVersion, requestId, sourceClient) {
       })
     );
 
-    // Final completeness check inside staging cache before committing pointer
-    const storedKeys = await stagingCache.keys();
-    if (storedKeys.length < totalFiles) {
+    // Phase A completeness check: verify EVERY expected canonical URL exists
+    const storedRequests = await stagingCache.keys();
+    const storedUrlSet = new Set(storedRequests.map((req) => req.url));
+    const expectedUrls = getCanonicalAllowlistUrls();
+    const missingCanonicalUrls = expectedUrls.filter(
+      (expectedUrl) => !storedUrlSet.has(expectedUrl)
+    );
+    if (missingCanonicalUrls.length > 0) {
       const err = new Error("INCOMPLETE_STAGING");
       err.diagnostic = {
         filePath: "(staging-check)",
-        expectedUrl: null,
+        expectedUrl: missingCanonicalUrls[0],
         finalUrl: null,
         status: null,
         contentType: null,
         expectedCanonicalPath: String(totalFiles),
-        actualCanonicalPath: String(storedKeys.length),
+        actualCanonicalPath: String(storedRequests.length),
+        missingCanonicalUrls,
         reason: "incomplete_staging_cache"
       };
       throw err;
     }
 
-    // Atomic-style pointer swap into dedicated metadata store
+    // Phase B: Serialized pointer swap, read-back verification, and rollback
     await withMetaLock(async () => {
-      const meta = await readMetaRaw();
-      meta.activeCacheName = stagingCacheName;
-      meta.activeVersion = String(targetVersion || "");
-      meta.updatedAt = Date.now();
-      await writeMetaRaw(meta);
+      const before = await readMetaWithStatus();
+      preCommitStatus = before.status;
 
-      // Read-back confirmation before considering activation successful
-      const verified = await readMetaRaw();
-      if (verified.activeCacheName !== stagingCacheName) {
-        throw new Error("ACTIVATION_FAILED");
+      const preKeys = new Set(await caches.keys());
+      // Always exclude the current stagingCacheName when checking for pre-existing caches
+      const otherListedKeys = getListedCacheKeysFromSet(preKeys, stagingCacheName);
+      wasVerifiedFreshInstall =
+        preCommitStatus === "missing" && otherListedKeys.length === 0;
+      isUncertainRecovery =
+        preCommitStatus === "corrupted" ||
+        preCommitStatus === "error" ||
+        (preCommitStatus === "missing" && otherListedKeys.length > 0);
+
+      if (preCommitStatus === "ok" && before.meta) {
+        previousMeta = cloneMeta(before.meta);
+        if (!preKeys.has(before.meta.activeCacheName)) {
+          // Active cache was evicted from storage => treat as uncertain recovery
+          isUncertainRecovery = true;
+        }
       }
-    });
 
-    // Clear staging marker now that this cache is officially active
-    activeStagingCacheName = null;
-    updateInFlight = false;
+      if (!preKeys.has(stagingCacheName)) {
+        const err = new Error("ACTIVATION_FAILED");
+        err.diagnostic = { reason: "staging_cache_missing_before_commit" };
+        throw err;
+      }
 
-    // Emit true 100% only after every file is validated and pointer committed
-    await postToClient(sourceClient, {
-      type: "UPDATE_PROGRESS",
-      requestId,
-      mode: "determinate",
-      loadedBytes: progressState.reduce((sum, item) => sum + item.loaded, 0),
-      totalBytes: progressState.reduce((sum, item) => sum + item.loaded, 0),
-      percent: 100
-    });
+      let nextPins = {};
+      let nextRecoveryPending = false;
 
-    await postToClient(sourceClient, {
-      type: "UPDATE_COMPLETE",
-      requestId,
-      version: String(targetVersion || ""),
-      cacheName: stagingCacheName
-    });
+      if (isUncertainRecovery) {
+        let liveClients;
+        try {
+          liveClients = await self.clients.matchAll({
+            type: "window",
+            includeUncontrolled: true
+          });
+        } catch (_) {
+          const err = new Error("ACTIVATION_FAILED");
+          err.diagnostic = { reason: "recovery_deferred_clients_unconfirmed" };
+          throw err;
+        }
 
-    // Best-effort deferred cleanup (never deletes any cache pinned by live tabs)
-    cleanupUnusedCaches().catch(() => {});
-  } catch (error) {
-    console.error(
-      "[Rainbow SW] Update failed:",
-      error && error.diagnostic
-        ? error.diagnostic
-        : {
-            reason: error && error.message ? error.message : "unknown_error",
-            targetVersion
-          }
-    );
+        const otherClients = liveClients.filter(
+          (client) => !sourceClientId || client.id !== sourceClientId
+        );
+        if (otherClients.length > 0) {
+          const err = new Error("ACTIVATION_FAILED");
+          err.diagnostic = {
+            reason: "recovery_deferred_other_tabs_open",
+            otherTabCount: otherClients.length
+          };
+          throw err;
+        }
 
-    // Abort safely: delete ONLY the incomplete staging cache
-    if (stagingCacheOpened) {
+        const requestingTabAlive =
+          Boolean(sourceClientId) &&
+          liveClients.some((client) => client.id === sourceClientId);
+        nextPins = requestingTabAlive
+          ? { [sourceClientId]: RECOVERY_PIN_SENTINEL }
+          : {};
+        nextRecoveryPending = true;
+      } else if (preCommitStatus === "ok" && previousMeta) {
+        nextPins = { ...previousMeta.clientPins };
+        // Only cleanupUnusedCaches() may clear recoveryPending after verifying live tabs
+        nextRecoveryPending = Boolean(previousMeta.recoveryPending);
+      }
+
+      const nextMeta = {
+        activeCacheName: stagingCacheName,
+        activeVersion: normalizedTargetVersion,
+        updatedAt: Date.now(),
+        clientPins: nextPins,
+        recoveryPending: nextRecoveryPending
+      };
+
+      pointerWriteAttempted = true;
+      let commitReadBackOk = false;
+
       try {
-        await caches.delete(stagingCacheName);
+        await writeMetaRaw(nextMeta);
+        const verified = await readMetaWithStatus();
+        const postKeys = new Set(await caches.keys());
+        commitReadBackOk =
+          verified.status === "ok" &&
+          verified.meta.activeCacheName === stagingCacheName &&
+          verified.meta.activeVersion === normalizedTargetVersion &&
+          verified.meta.recoveryPending === nextRecoveryPending &&
+          postKeys.has(stagingCacheName);
       } catch (_) {
-        // Will be cleaned up on next safe sweep
+        commitReadBackOk = false;
       }
-    }
 
-    activeStagingCacheName = null;
-    updateInFlight = false;
+      if (!commitReadBackOk) {
+        // Attempt verified rollback while preserving latest live clientPins
+        if (preCommitStatus === "ok" && previousMeta) {
+          try {
+            const currentForMerge = await readMetaWithStatus();
+            const livePins =
+              currentForMerge.status === "ok" && currentForMerge.meta
+                ? currentForMerge.meta.clientPins
+                : {};
+            const mergedPins = {
+              ...previousMeta.clientPins,
+              ...livePins
+            };
+            const restoreMeta = {
+              activeCacheName: previousMeta.activeCacheName,
+              activeVersion: previousMeta.activeVersion,
+              updatedAt: previousMeta.updatedAt,
+              clientPins: mergedPins,
+              recoveryPending: Boolean(previousMeta.recoveryPending)
+            };
+            await writeMetaRaw(restoreMeta);
+            const rb = await readMetaWithStatus();
+            rollbackVerified =
+              rb.status === "ok" &&
+              rb.meta.activeCacheName === previousMeta.activeCacheName &&
+              rb.meta.activeVersion === previousMeta.activeVersion;
+          } catch (_) {
+            rollbackVerified = false;
+          }
+        } else if (wasVerifiedFreshInstall) {
+          try {
+            const metaCache = await caches.open(META_CACHE_NAME);
+            await metaCache.delete(META_RECORD_URL);
+            const rb = await readMetaWithStatus();
+            rollbackVerified = rb.status === "missing";
+          } catch (_) {
+            rollbackVerified = false;
+          }
+        } else {
+          // Uncertain pre-commit metadata: never invent or restore an unknown pointer
+          rollbackVerified = false;
+        }
 
-    let reason = "download_failed";
-    if (!self.navigator.onLine) {
-      reason = "offline";
-    } else if (error && error.message === "ACTIVATION_FAILED") {
-      reason = "activation_failed";
-    }
+        const err = new Error("ACTIVATION_FAILED");
+        err.diagnostic = {
+          reason: rollbackVerified
+            ? "activation_readback_failed_rolled_back"
+            : "activation_readback_failed_rollback_unverified"
+        };
+        throw err;
+      }
 
-    await postToClient(sourceClient, {
-      type: "UPDATE_FAILED",
-      requestId,
-      reason
+      pointerCommitted = true;
+      activeStagingCacheName = null;
+      updateInFlight = false;
     });
+  } catch (error) {
+    // Only run failure handling and safe deletion guard if pointer was NOT committed
+    if (!pointerCommitted) {
+      console.error(
+        "[Rainbow SW] Update failed:",
+        error && error.diagnostic
+          ? error.diagnostic
+          : {
+              reason: error && error.message ? error.message : "unknown_error",
+              targetVersion
+            }
+      );
+
+      await withMetaLock(async () => {
+        try {
+          const fresh = await readMetaWithStatus();
+          const currentKeys = new Set(await caches.keys());
+          const otherListedKeys = getListedCacheKeysFromSet(
+            currentKeys,
+            stagingCacheName
+          );
+          const isPinned =
+            fresh.status === "ok" &&
+            fresh.meta &&
+            Object.values(fresh.meta.clientPins).includes(stagingCacheName);
+
+          const baseConditionsOk =
+            !pointerCommitted &&
+            stagingCacheOpened &&
+            currentKeys.has(stagingCacheName) &&
+            !isPinned &&
+            fresh.status !== "corrupted" &&
+            fresh.status !== "error";
+
+          let branchVerified = false;
+          if (baseConditionsOk) {
+            if (!pointerWriteAttempted) {
+              // Branch 1: pointer write was never attempted
+              const branch1a =
+                fresh.status === "ok" &&
+                fresh.meta.activeCacheName !== stagingCacheName &&
+                currentKeys.has(fresh.meta.activeCacheName);
+              const branch1b =
+                fresh.status === "missing" && otherListedKeys.length === 0;
+              branchVerified = branch1a || branch1b;
+            } else if (rollbackVerified === true) {
+              // Branch 2: pointer write attempted => rollbackVerified === true is MANDATORY
+              const branch2a =
+                preCommitStatus === "ok" &&
+                Boolean(previousMeta) &&
+                fresh.status === "ok" &&
+                fresh.meta.activeCacheName === previousMeta.activeCacheName &&
+                fresh.meta.activeVersion === previousMeta.activeVersion &&
+                fresh.meta.activeCacheName !== stagingCacheName &&
+                currentKeys.has(previousMeta.activeCacheName);
+              const branch2b =
+                preCommitStatus === "missing" &&
+                wasVerifiedFreshInstall === true &&
+                fresh.status === "missing" &&
+                otherListedKeys.length === 0;
+              branchVerified = branch2a || branch2b;
+            }
+          }
+
+          if (branchVerified) {
+            try {
+              await caches.delete(stagingCacheName);
+            } catch (_) {
+              // Safe to leave for next verified cleanup
+            }
+          } else if (stagingCacheOpened && currentKeys.has(stagingCacheName)) {
+            console.warn("[Rainbow SW] Preserved staging cache due to uncertain state:", {
+              stagingCacheName,
+              freshStatus: fresh.status,
+              pointerWriteAttempted,
+              rollbackVerified,
+              isPinned
+            });
+          }
+        } catch (_) {
+          // Never delete on unexpected inspection error
+        } finally {
+          activeStagingCacheName = null;
+          updateInFlight = false;
+        }
+      });
+
+      let reason = "download_failed";
+      if (!self.navigator.onLine) {
+        reason = "offline";
+      } else if (error && error.message === "ACTIVATION_FAILED") {
+        reason = "activation_failed";
+      }
+
+      await postToClient(sourceClient, {
+        type: "UPDATE_FAILED",
+        requestId,
+        reason
+      });
+      return;
+    }
+  }
+
+  // Phase C: Post-commit notifications and cleanup (isolated from rollback/deletion)
+  if (pointerCommitted) {
+    try {
+      const totalLoaded = progressState.reduce((sum, item) => sum + item.loaded, 0);
+      await postToClient(sourceClient, {
+        type: "UPDATE_PROGRESS",
+        requestId,
+        mode: "determinate",
+        loadedBytes: totalLoaded,
+        totalBytes: totalLoaded,
+        percent: 100
+      });
+
+      await postToClient(sourceClient, {
+        type: "UPDATE_COMPLETE",
+        requestId,
+        version: normalizedTargetVersion,
+        cacheName: stagingCacheName
+      });
+
+      if (!isUncertainRecovery) {
+        cleanupUnusedCaches().catch(() => {});
+      }
+    } catch (_) {
+      // Post-commit messaging errors must never roll back or delete active cache
+    }
   }
 }
 
@@ -885,12 +1430,67 @@ self.addEventListener("message", (event) => {
   if (data.type === "GET_ACTIVE_VERSION") {
     event.waitUntil(
       (async () => {
-        const meta = await withMetaLock(() => readMetaRaw());
+        let info = { activeVersion: "", activeCacheName: "" };
+        try {
+          info = await withMetaLock(async () => {
+            const metaState = await readMetaWithStatus();
+            // 1. Metadata status must be "ok"
+            if (metaState.status !== "ok" || !metaState.meta) {
+              return { activeVersion: "", activeCacheName: "" };
+            }
+            const meta = metaState.meta;
+            // 2. activeCacheName must be a string with LISTED_CACHE_PREFIX
+            if (
+              typeof meta.activeCacheName !== "string" ||
+              !meta.activeCacheName.startsWith(LISTED_CACHE_PREFIX)
+            ) {
+              return { activeVersion: "", activeCacheName: "" };
+            }
+            // 3. Must not point to an uncommitted in-flight staging cache
+            if (
+              activeStagingCacheName &&
+              meta.activeCacheName === activeStagingCacheName
+            ) {
+              return { activeVersion: "", activeCacheName: "" };
+            }
+            // 4. activeCacheName must actually exist in caches.keys()
+            const keySet = new Set(await caches.keys());
+            if (!keySet.has(meta.activeCacheName)) {
+              return { activeVersion: "", activeCacheName: "" };
+            }
+            // 5. Persistent recovery/uncertainty check (survives SW restarts)
+            if (meta.recoveryPending === true) {
+              return { activeVersion: "", activeCacheName: "" };
+            }
+            // 6. Metadata <-> cache consistency check
+            if (typeof meta.activeVersion !== "string") {
+              return { activeVersion: "", activeCacheName: "" };
+            }
+            if (
+              meta.activeCacheName === DEFAULT_INITIAL_CACHE &&
+              meta.activeVersion !== ""
+            ) {
+              return { activeVersion: "", activeCacheName: "" };
+            }
+            if (
+              meta.activeCacheName.startsWith(STAGING_CACHE_PREFIX) &&
+              !meta.activeVersion.trim()
+            ) {
+              return { activeVersion: "", activeCacheName: "" };
+            }
+            return {
+              activeVersion: meta.activeVersion,
+              activeCacheName: meta.activeCacheName
+            };
+          });
+        } catch (_) {
+          info = { activeVersion: "", activeCacheName: "" };
+        }
         await postToClient(sourceClient, {
           type: "ACTIVE_VERSION_INFO",
           requestId: data.requestId,
-          activeVersion: meta.activeVersion,
-          activeCacheName: meta.activeCacheName
+          activeVersion: info.activeVersion,
+          activeCacheName: info.activeCacheName
         });
       })()
     );

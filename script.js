@@ -1259,6 +1259,15 @@ initializeBanners();
       secondaryBtn.hidden=false;
       secondaryBtn.textContent="बाद में";
       primaryActionHandler=startAppUpdate;
+    }else if(reason==="busy"){
+      titleEl.textContent="अपडेट पहले से चल रहा है";
+      descEl.textContent="एक अपडेट प्रक्रिया पहले से जारी है। कृपया थोड़ी देर प्रतीक्षा करें और मौजूदा अपडेट पूरा होने दें।";
+      primaryBtn.textContent="ठीक है";
+      secondaryBtn.hidden=true;
+      primaryActionHandler=()=>{
+        currentMode="idle";
+        hideOverlay();
+      };
     }else if(reason==="activation_failed"||reason==="unavailable"){
       titleEl.textContent="ऐप अभी अपडेट नहीं हो सका";
       descEl.textContent="आपका मौजूदा ऐप सुरक्षित है। कृपया बाद में प्रयास करें।";
@@ -1358,7 +1367,7 @@ initializeBanners();
         return;
       }
       if(data.type==="UPDATE_BUSY"){
-        finishWithError("download_failed");
+        finishWithError("busy");
       }
     });
   }
